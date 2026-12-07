@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101a15" />
+<title>Calculadora de VPD para Cannabis | Cultivaplant</title>
+<meta name="description" content="Calculadora de VPD (déficit de pressão de vapor) para cultivo indoor: ar e folha, em °C ou °F, com gráfico interativo e faixas de muda, vegetativo e floração." />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<style>
+:root{--bg:#101a15;--soft:#17251d;--green:#a6d47c;--gd:#729b51;--white:#f5f5ef;--muted:#aab5ac;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+a{color:inherit;text-decoration:none}
+.container{width:min(1100px,92%);margin:auto}
+header{position:sticky;top:0;z-index:10;background:rgba(16,26,21,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:12px;font-size:22px;font-weight:800;letter-spacing:-1px}
+.brand img{height:38px;width:auto;display:block}
+.back{font-size:13px;color:var(--muted)}.back:hover{color:var(--green)}
+.eyebrow{color:var(--green);font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.08;letter-spacing:-2px;margin:14px 0}
+h1 span{color:var(--green)}
+.lead{color:var(--muted);max-width:620px;margin:0 0 30px}
+.intro{padding:48px 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:22px}
+.card h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin:0 0 16px}
+.result{text-align:center;padding:26px 22px}
+.big{font-size:clamp(46px,9vw,64px);font-weight:800;letter-spacing:-2px;line-height:1.05}
+.big small{font-size:18px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:6px}
+.label{display:inline-block;margin:10px 0 4px;padding:5px 14px;border-radius:99px;font-size:13px;font-weight:700;color:#142016;background:var(--green)}
+.sub{color:var(--muted);font-size:13px;margin:6px 0 0}
+.pair{display:flex;justify-content:center;gap:22px;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.pair b{color:var(--white)}
+.meter{position:relative;height:12px;border-radius:99px;margin:22px 4px 6px;background:linear-gradient(90deg,#2c5f7f 0 16.6%,#6fae6b 16.6% 33.3%,#a6d47c 33.3% 50%,#d9e27a 50% 66.6%,#e3a94f 66.6% 83.3%,#c9593f 83.3%)}
+.pin{position:absolute;top:-5px;width:4px;height:22px;background:#fff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px #101a15;transition:left .2s}
+.mlab{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);padding:8px 18px;font:700 13px Arial;cursor:pointer}
+.seg button.on{background:var(--green);color:#142016}
+.field{margin:16px 0 0}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.inp{display:flex;align-items:center;background:#0b130f;border:1px solid var(--line);border-radius:4px}
+.inp:focus-within{border-color:var(--green)}
+.inp input{flex:1;min-width:0;background:none;border:0;color:var(--white);font:700 20px Arial;padding:11px 12px;outline:0}
+.inp span{padding:0 14px;color:var(--muted);font-size:14px}
+.inp input:disabled{opacity:.4}
+.tog{display:flex;align-items:center;gap:10px;margin-top:20px;font-size:14px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:#a6d47c}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.err{color:#ff9d7a;font-size:13px;min-height:18px;margin:12px 0 0}
+.btn{display:inline-block;padding:11px 18px;background:var(--green);color:#142016;font:700 13px Arial;border:0;border-radius:3px;cursor:pointer;transition:.2s}
+.btn:hover{background:#c1e89d}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--gd)}
+.btn.ghost:hover{background:rgba(166,212,124,.1)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+canvas{width:100%;height:auto;display:block;border-radius:4px;touch-action:none;cursor:crosshair;background:#0b130f}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.log{margin-top:16px}
+.log h2{display:flex;justify-content:space-between;align-items:center}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:400;font-size:12px}
+td button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px}
+td button:hover{color:#ff9d7a}
+.empty{color:var(--muted);font-size:13px;margin:0}
+.ref{padding:40px 0 70px}
+.ref h2{font-size:clamp(24px,4vw,34px);letter-spacing:-1px;margin:12px 0 14px}
+.ref h3{font-size:17px;margin:26px 0 6px}
+.ref p,.ref li{color:var(--muted);font-size:14px}
+code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radius:3px;color:var(--green);font-size:13px}
+.ftr{border-top:1px solid var(--line);padding:26px 0 calc(26px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted)}
+.ftr a{color:var(--green)}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.brand{font-size:19px}.brand img{height:32px}.pair{gap:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="Cultivaplant - início"><img src="/logo.png" alt="" /><span>Cultivaplant</span></a>
+    <a class="back" href="/">← Voltar ao site</a>
+  </div>
+</header>
+
+<main class="container">
+  <section class="intro">
+    <div class="eyebrow">Ferramenta gratuita</div>
+    <h1>Calculadora de <span>VPD</span></h1>
+    <p class="lead">Calcule o déficit de pressão de vapor do ar e da folha no seu cultivo indoor. Informe temperatura e umidade em °C ou °F. Sem cadastro e sem banco de dados.</p>
+  </section>
+
+  <section class="grid" id="calculadora">
+    <div>
+      <div class="card result" aria-live="polite">
+        <div class="eyebrow" id="modeLabel">VPD da folha</div>
+        <div class="big"><span id="vpd">—</span><small>kPa</small></div>
+        <div><span class="label" id="stage">—</span></div>
+        <p class="sub" id="hint">Informe as condições de cultivo.</p>
+        <div class="pair"><span>VPD do ar <b id="vAir">—</b> kPa</span><span>VPD da folha <b id="vLeaf">—</b> kPa</span></div>
+        <div class="meter"><div class="pin" id="pin" style="left:0"></div></div>
+        <div class="mlab"><span>Mais úmido</span><span>0 – 2,4 kPa</span><span>Mais seco</span></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>Condições de cultivo</h2>
+        <div class="seg" role="group" aria-label="Unidade de temperatura">
+          <button type="button" id="uC" class="on">°C</button><button type="button" id="uF">°F</button>
+        </div>
+        <div class="field"><label for="air">Temperatura do ar</label>
+          <div class="inp"><input id="air" type="number" inputmode="decimal" step="0.1" value="25" /><span class="u">°C</span></div></div>
+        <div class="field"><label for="rh">Umidade relativa</label>
+          <div class="inp"><input id="rh" type="number" inputmode="decimal" step="1" value="60" /><span>%</span></div></div>
+        <label class="tog"><input type="checkbox" id="useLeaf" /> Usar temperatura da folha</label>
+        <p class="note">Para um valor mais próximo do que a planta sente. Meça com termômetro infravermelho.</p>
+        <div class="field" id="leafBox" hidden><label for="leaf">Temperatura da folha</label>
+          <div class="inp"><input id="leaf" type="number" inputmode="decimal" step="0.1" value="23" /><span class="u">°C</span></div>
+          <p class="note" id="offTxt"></p></div>
+        <p class="err" id="err"></p>
+        <div class="row"><button class="btn" id="save" type="button">Salvar leitura ＋</button></div>
+        <p class="note">Salvo apenas neste navegador.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Gráfico de VPD</h2>
+      <canvas id="cv" width="640" height="520" aria-label="Mapa de VPD por temperatura e umidade"></canvas>
+      <p class="note" id="cvNote">Toque ou arraste no mapa para explorar as condições. Setas do teclado ajustam ar e umidade.</p>
+      <div class="legend" id="legend"></div>
+      <div class="row"><button class="btn ghost" id="png" type="button">Exportar PNG ↗</button></div>
+    </div>
+  </section>
+
+  <section class="card log" id="log">
+    <h2><span>Leituras salvas <span id="cnt">0</span></span>
+      <span><button class="btn ghost" id="csv" type="button">Exportar CSV</button> <button class="btn ghost" id="clr" type="button">Limpar</button></span></h2>
+    <div class="scroll" id="tbl"></div>
+  </section>
+
+  <section class="ref" id="guia">
+    <div class="eyebrow">Referência</div>
+    <h2>Entendendo o VPD no cultivo</h2>
+    <p>O VPD (déficit de pressão de vapor), medido em quilopascais (kPa), é a diferença entre a pressão de vapor de saturação e a pressão de vapor real do ar. Quanto maior o valor, maior o potencial de perda de água pela planta. Ele combina temperatura e umidade em um só número.</p>
+    <h3>Faixas de referência por fase</h3>
+    <div class="scroll"><table style="min-width:0">
+      <tr><th>Fase</th><th>VPD (kPa)</th></tr>
+      <tr><td>Muda / clone</td><td>0,4 – 0,8</td></tr>
+      <tr><td>Vegetativo</td><td>0,8 – 1,2</td></tr>
+      <tr><td>Floração</td><td>1,2 – 1,6</td></tr>
+    </table></div>
+    <p>São faixas iniciais de referência, não valores ideais para toda cultivar. Ajuste conforme variedade, luz e irrigação. O rótulo mostra a faixa em que sua leitura cai, não a fase real da planta.</p>
+    <h3>VPD do ar × VPD da folha</h3>
+    <p>O VPD do ar usa a temperatura do ar. O da folha usa a temperatura da folha, que costuma ser diferente. Se forem iguais, os dois valores coincidem. Um valor negativo indica que pode haver condensação na folha.</p>
+    <h3>Fórmulas</h3>
+    <p><code>PVS(T) = 0,6108 × exp(17,27·T / (T + 237,3))</code><br />
+    <code>VPD ar = PVS(ar) × (1 − UR/100)</code><br />
+    <code>VPD folha = PVS(folha) − PVS(ar) × UR/100</code></p>
+    <p>Temperaturas válidas de 0 a 60 °C (32 a 140 °F) e umidade de 0 a 100%. Equação de saturação da FAO-56.</p>
+  </section>
+</main>
+
+<footer class="ftr"><div class="container">© <span id="ano">2026</span> Cultivaplant · <a href="/">cultivaplant.com.br</a> · Leituras guardadas só neste navegador.</div></footer>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var unit="C",offC=-2,mode=null;
+var BANDS=[
+ {max:0,c:"#1d3b57",n:"Condensação possível"},
+ {max:.4,c:"#2c5f7f",n:"Muito úmido"},
+ {max:.8,c:"#6fae6b",n:"Muda / clone"},
+ {max:1.2,c:"#a6d47c",n:"Vegetativo"},
+ {max:1.6,c:"#d9e27a",n:"Floração"},
+ {max:2.0,c:"#e3a94f",n:"Seco"},
+ {max:99,c:"#c9593f",n:"Muito seco"}];
+var T0=15,T1=35,R0=20,R1=90;
+function toC(v){return unit==="F"?(v-32)*5/9:v}
+function fromC(c){return unit==="F"?c*9/5+32:c}
+function svp(t){return .6108*Math.exp(17.27*t/(t+237.3))}
+function band(v){for(var i=0;i<BANDS.length;i++){if(v<BANDS[i].max||i===BANDS.length-1)return BANDS[i]}}
+function f2(v){return v.toFixed(2).replace(".",",")}
+function f1(v){return (Math.round(v*10)/10).toString().replace(".",",")}
+function num(el){return parseFloat(String(el.value).replace(",","."))}
+function vpdAt(aC,rh,lC){return lC==null?svp(aC)*(1-rh/100):svp(lC)-svp(aC)*rh/100}
+
+function read(){
+ var a=toC(num($("air"))),rh=num($("rh")),on=$("useLeaf").checked,l=on?toC(num($("leaf"))):null;
+ var e="";
+ if(isNaN(a)||isNaN(rh)||(on&&isNaN(l)))e="Preencha todos os campos.";
+ else if(a<0||a>60||(on&&(l<0||l>60)))e="Temperatura fora do intervalo de 0 a 60 °C.";
+ else if(rh<0||rh>100)e="Umidade deve ficar entre 0 e 100%.";
+ return {a:a,rh:rh,l:l,on:on,e:e};
+}
+function update(){
+ var s=read();$("err").textContent=s.e;
+ if(s.e){["vpd","vAir","vLeaf"].forEach(function(i){$(i).textContent="—"});$("stage").textContent="—";mode=null;draw(null);return}
+ var air=vpdAt(s.a,s.rh,null),leaf=vpdAt(s.a,s.rh,s.on?s.l:s.a),main=s.on?leaf:air,b=band(main);
+ $("vpd").textContent=f2(main);$("vAir").textContent=f2(air);$("vLeaf").textContent=f2(leaf);
+ $("modeLabel").textContent=s.on?"VPD da folha":"VPD do ar";
+ $("stage").textContent=b.n;$("stage").style.background=b.c;
+ $("stage").style.color=(b.max<=.4||b.max>=2)?"#fff":"#142016";
+ $("hint").textContent=main<0?"Folha mais fria que o ponto de orvalho do ar: risco de condensação.":"Compare com as faixas de referência no gráfico.";
+ $("pin").style.left=Math.max(0,Math.min(100,main/2.4*100))+"%";
+ if(s.on){offC=s.l-s.a;var o=offC*(unit==="F"?9/5:1);$("offTxt").textContent="Diferença folha − ar: "+(o>0?"+":"")+f1(o)+" °"+unit+" (mantida no gráfico)"}
+ draw(s);
+}
+
+/* gráfico */
+var cv=$("cv"),ctx=cv.getContext("2d"),PL=44,PB=30,PT=8,PR=8;
+function size(){var w=cv.clientWidth||640,d=window.devicePixelRatio||1;cv.width=w*d;cv.height=Math.round(w*.8)*d;cv._w=w;cv._h=Math.round(w*.8);ctx.setTransform(d,0,0,d,0,0)}
+function draw(s){
+ if(!cv._w)size();
+ var W=cv._w,H=cv._h,pw=W-PL-PR,ph=H-PT-PB,nx=44,ny=36,cw=pw/nx,ch=ph/ny;
+ var useLeaf=$("useLeaf").checked;
+ ctx.clearRect(0,0,W,H);
+ for(var i=0;i<nx;i++)for(var j=0;j<ny;j++){
+  var t=T0+(i+.5)/nx*(T1-T0),r=R1-(j+.5)/ny*(R1-R0);
+  ctx.fillStyle=band(vpdAt(t,r,useLeaf?t+offC:null)).c;
+  ctx.fillRect(PL+i*cw,PT+j*ch,cw+.6,ch+.6);
+ }
+ ctx.fillStyle="#aab5ac";ctx.strokeStyle="rgba(255,255,255,.18)";ctx.font="11px Arial";ctx.lineWidth=1;
+ ctx.textAlign="center";
+ var step=unit==="F"?5:2,vF=[];
+ for(var u=Math.ceil(fromC(T0)/step)*step;u<=fromC(T1);u+=step){var c=toC(u),x=PL+(c-T0)/(T1-T0)*pw;ctx.fillText(u,x,H-14);ctx.beginPath();ctx.moveTo(x,PT+ph);ctx.lineTo(x,PT+ph+4);ctx.stroke()}
+ ctx.fillText("Temperatura do ar (°"+unit+")",PL+pw/2,H-2);
+ ctx.textAlign="right";
+ for(var r2=R0;r2<=R1;r2+=10){var y=PT+(R1-r2)/(R1-R0)*ph;ctx.fillText(r2+"%",PL-6,y+4)}
+ if(s){
+  var px=PL+(s.a-T0)/(T1-T0)*pw,py=PT+(R1-s.rh)/(R1-R0)*ph;
+  if(px>=PL&&px<=PL+pw&&py>=PT&&py<=PT+ph){
+   ctx.beginPath();ctx.arc(px,py,8,0,7);ctx.fillStyle="#fff";ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle="#101a15";ctx.stroke();
+   ctx.beginPath();ctx.arc(px,py,3,0,7);ctx.fillStyle="#101a15";ctx.fill();
+  }
+ }
+}
+function pick(e){
+ var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,pw=cv._w-PL-PR,ph=cv._h-PT-PB;
+ var c=T0+Math.max(0,Math.min(1,(x-PL)/pw))*(T1-T0),rh=R1-Math.max(0,Math.min(1,(y-PT)/ph))*(R1-R0);
+ setAir(c);$("rh").value=Math.round(rh);update();
+}
+function setAir(c){
+ $("air").value=Math.round(fromC(c)*(unit==="F"?1:2))/(unit==="F"?1:2);
+ if($("useLeaf").checked)$("leaf").value=Math.round(fromC(toC(num($("air")))+offC)*10)/10;
+}
+var drag=false;
+cv.addEventListener("pointerdown",function(e){drag=true;cv.setPointerCapture(e.pointerId);pick(e)});
+cv.addEventListener("pointermove",function(e){if(drag)pick(e)});
+cv.addEventListener("pointerup",function(){drag=false});
+cv.tabIndex=0;
+cv.addEventListener("keydown",function(e){
+ var k=e.key,dt=unit==="F"?1:.5,dr=1;
+ if(k==="ArrowLeft")setAir(toC(num($("air"))-dt));
+ else if(k==="ArrowRight")setAir(toC(num($("air"))+dt));
+ else if(k==="ArrowUp")$("rh").value=Math.min(100,num($("rh"))+dr);
+ else if(k==="ArrowDown")$("rh").value=Math.max(0,num($("rh"))-dr);
+ else return;
+ e.preventDefault();update();
+});
+window.addEventListener("resize",function(){cv._w=0;update()});
+
+/* legenda */
+$("legend").innerHTML=BANDS.map(function(b,i){var lo=i?BANDS[i-1].max:null;
+ var t=i===0?"< 0":(i===BANDS.length-1?"> "+f1(lo):f1(lo)+"–"+f1(b.max));
+ return '<span><i style="background:'+b.c+'"></i>'+b.n+" ("+t+")</span>"}).join("");
+
+/* unidades */
+function setUnit(u){
+ if(u===unit)return;
+ var a=toC(num($("air"))),l=toC(num($("leaf")));unit=u;
+ $("air").value=isNaN(a)?"":Math.round(fromC(a)*10)/10;
+ $("leaf").value=isNaN(l)?"":Math.round(fromC(l)*10)/10;
+ document.querySelectorAll(".u").forEach(function(s){s.textContent="°"+u});
+ $("uC").classList.toggle("on",u==="C");$("uF").classList.toggle("on",u==="F");
+ cv._w=0;update();renderLog();
+}
+$("uC").onclick=function(){setUnit("C")};$("uF").onclick=function(){setUnit("F")};
+$("air").addEventListener("input",function(){if($("useLeaf").checked&&!isNaN(num($("air"))))$("leaf").value=Math.round(fromC(toC(num($("air")))+offC)*10)/10;update()});
+$("leaf").addEventListener("input",update);
+$("rh").addEventListener("input",update);
+$("useLeaf").addEventListener("change",function(){
+ $("leafBox").hidden=!this.checked;
+ if(this.checked){var a=toC(num($("air")));$("leaf").value=Math.round(fromC(a+offC)*10)/10}
+ update();
+});
+
+/* leituras salvas (somente neste navegador) */
+var KEY="cultivaplant_vpd_log",LOG=[];
+try{LOG=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){LOG=[]}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(LOG))}catch(e){}}
+function pad(n){return n<10?"0"+n:n}
+function fmtDate(t){var d=new Date(t);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
+function renderLog(){
+ $("cnt").textContent=LOG.length;
+ if(!LOG.length){$("tbl").innerHTML='<p class="empty">Nenhuma leitura salva ainda.</p>';return}
+ var h='<table><tr><th>Data</th><th>Ar (°'+unit+')</th><th>UR</th><th>Folha (°'+unit+')</th><th>VPD (kPa)</th><th>Faixa</th><th></th></tr>';
+ LOG.slice().reverse().forEach(function(x){
+  h+="<tr><td>"+fmtDate(x.t)+"</td><td>"+f1(fromC(x.a))+"</td><td>"+f1(x.rh)+"%</td><td>"+(x.l==null?"—":f1(fromC(x.l)))+"</td><td><b>"+f2(x.v)+"</b></td><td>"+band(x.v).n+'</td><td><button type="button" data-t="'+x.t+'" aria-label="Excluir">×</button></td></tr>'});
+ $("tbl").innerHTML=h+"</table>";
+}
+$("tbl").addEventListener("click",function(e){var t=e.target.getAttribute&&e.target.getAttribute("data-t");if(!t)return;LOG=LOG.filter(function(x){return String(x.t)!==t});persist();renderLog()});
+$("save").onclick=function(){
+ var s=read();if(s.e)return;
+ LOG.push({t:Date.now(),a:s.a,rh:s.rh,l:s.on?s.l:null,v:vpdAt(s.a,s.rh,s.on?s.l:null)});
+ if(LOG.length>200)LOG.shift();persist();renderLog();
+};
+$("clr").onclick=function(){if(!LOG.length)return;if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Confirmar?";var b=this;setTimeout(function(){b.dataset.s="";b.textContent="Limpar"},3000);return}
+ this.dataset.s="";this.textContent="Limpar";LOG=[];persist();renderLog()};
+function dl(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+$("csv").onclick=function(){
+ if(!LOG.length)return;
+ var r=["data;ar_C;umidade_%;folha_C;vpd_kPa;faixa"];
+ LOG.forEach(function(x){r.push([new Date(x.t).toISOString(),x.a.toFixed(1),x.rh,x.l==null?"":x.l.toFixed(1),x.v.toFixed(3),band(x.v).n].join(";"))});
+ dl("leituras-vpd.csv",new Blob(["\ufeff"+r.join("\n")],{type:"text/csv"}));
+};
+$("png").onclick=function(){cv.toBlob(function(b){if(b)dl("grafico-vpd-cultivaplant.png",b)})};
+
+$("ano").textContent=new Date().getFullYear();
+renderLog();update();
+})();
+</script>
+</body>
+</html>
