@@ -134,6 +134,7 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
           <div class="f"><label for="p">Potência por luminária</label><div class="inp"><input id="p" type="number" inputmode="decimal" min="0" step="1" /><span>W</span></div></div>
           <div class="f"><label for="q">Quantidade</label><div class="inp"><input id="q" type="number" inputmode="numeric" min="1" step="1" /><span>un.</span></div></div>
         </div>
+        <div class="f"><label for="mod">Modelo / formato da luminária</label><div class="inp"><select id="mod"></select></div><p class="note" id="modNote"></p></div>
         <div class="two">
           <div class="f"><label for="hl">Altura da luminária<details class="tip"><summary class="i" aria-label="Sobre a altura">?</summary><p class="note">Distância da luminária até o plano de cultivo (dossel). Afeta o mapa de distribuição, não o PPFD médio.</p></details></label>
             <div class="inp"><input id="hl" type="number" inputmode="decimal" min="0" step="1" /><span>cm</span></div></div>
@@ -154,7 +155,7 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
         <div class="vbar"><div class="chips" style="margin:0"><button class="chip on" id="v3" type="button">3D</button><button class="chip" id="vT" type="button">Vista superior</button></div><span class="note" style="margin:0" id="vHint">Arraste para girar</span></div>
         <canvas id="cv3" aria-label="Simulação 3D das luminárias e do mapa de distribuição luminosa"></canvas>
         <div class="legend"><span>0</span><i></i><span id="lgMax">—</span></div>
-        <p class="note">Mapa ilustrativo: calculado com fonte pontual, sem arquivo fotométrico, sem reflexão de paredes e escalado para coincidir com o PPFD médio estimado. A distribuição real depende da óptica da luminária e exige dados fotométricos ou medição com sensor.</p>
+        <p class="note">Mapa e formato ilustrativos: calculado com fontes pontuais distribuídas ao longo das barras, sem arquivo fotométrico, sem reflexão de paredes e escalado para coincidir com o PPFD médio estimado. A distribuição real depende da óptica da luminária e exige dados fotométricos ou medição com sensor.</p>
       </section>
     </div>
   </section>
@@ -229,7 +230,7 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
     <p><code>Potência total (W) = potência × quantidade</code> · <code>PPE total (µmol/s) = potência total × eficiência</code></p>
     <p><code>PPFD médio = PPE total × fator óptico ÷ área</code> · <code>DLI = PPFD × horas × 0,0036</code></p>
     <p><code>Consumo diário (kWh) = potência total ÷ 1000 × horas</code> · <code>Mensal = diário × 30</code> · <code>Custo = mensal × tarifa</code></p>
-    <p><b>Mapa de distribuição:</b> cada luminária é tratada como fonte pontual a uma altura h, com intensidade relativa <code>h ÷ (d² + h²)^1,5</code> sobre o plano de cultivo. A soma é escalada para que a média do mapa seja igual ao PPFD médio calculado. Não usa arquivo fotométrico, reflexão de paredes nem a óptica real da luminária, portanto é apenas ilustrativo. Esta ferramenta não recomenda uma potência universal: as necessidades variam com espécie, fase, CO₂, temperatura e manejo.</p>
+    <p><b>Mapa de distribuição:</b> cada luminária é representada por fontes pontuais (uma por trecho de barra) a uma altura h, com intensidade relativa <code>h ÷ (d² + h²)^1,5</code> sobre o plano de cultivo. A soma é escalada para que a média do mapa seja igual ao PPFD médio calculado. Não usa arquivo fotométrico, reflexão de paredes nem a óptica real da luminária, portanto é apenas ilustrativo. Esta ferramenta não recomenda uma potência universal: as necessidades variam com espécie, fase, CO₂, temperatura e manejo.</p>
   </section>
 </main>
 
@@ -239,12 +240,33 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var DEF={w:100,l:100,h:200,hl:50,p:150,q:1,e:2.5,hr:12,t:1,k:0.8,d:600,lay:"grade"};
-var NUM=["w","l","h","hl","p","q","e","hr","t","k","d"],IDS=NUM.concat(["lay"]),PRE=[2.0,2.3,2.5,2.7,2.9];
+/* =====================================================================
+   MODELOS DE LUMINÁRIA (formato 3D)
+   - Para ATIVAR um modelo: troque  ativo:false  por  ativo:true
+   - Para ADICIONAR outro: copie uma linha e ajuste os campos
+       barras  = número de barras de LED
+       larg    = largura total da luminária em cm (lado das barras lado a lado)
+       comp    = comprimento das barras em cm
+       potencia= watts do modelo (null = não altera o campo de potência)
+   ATENÇÃO: larg/comp abaixo são APROXIMAÇÕES visuais. Ajuste com a ficha
+   técnica do fabricante. Afetam só o desenho e o mapa ilustrativo.
+   ===================================================================== */
+var MODELOS=[
+ {id:"painel",nome:"Genérica (painel)",ativo:true,tipo:"painel"},
+ {id:"fc3000",nome:"Mars Hydro FC-3000 (4 barras)",ativo:true,tipo:"barras",barras:4,larg:64,comp:64,potencia:null},
+ {id:"fc6500",nome:"Mars Hydro FC-6500 (6 barras)",ativo:true,tipo:"barras",barras:6,larg:110,comp:110,potencia:null},
+ {id:"fc1500",nome:"Mars Hydro FC-1500 (3 barras)",ativo:false,tipo:"barras",barras:3,larg:46,comp:46,potencia:null},
+ {id:"fc4800",nome:"Mars Hydro FC-4800 (6 barras)",ativo:false,tipo:"barras",barras:6,larg:90,comp:90,potencia:null},
+ {id:"barras3",nome:"Modelo 5 (3 barras longas)",ativo:false,tipo:"barras",barras:3,larg:30,comp:120,potencia:null}
+];
+var DEF={w:100,l:100,h:200,hl:50,p:150,q:1,e:2.5,hr:12,t:1,k:0.8,d:600,lay:"grade",mod:"fc3000"};
+var NUM=["w","l","h","hl","p","q","e","hr","t","k","d"],IDS=NUM.concat(["lay","mod"]),PRE=[2.0,2.3,2.5,2.7,2.9];
 var S=null,D=null,top=false,view={yaw:.62,el:.74};
 function val(id){var v=parseFloat(String($(id).value).replace(",","."));return isNaN(v)?null:v}
 function nf(v,d){return v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d})}
 function set(o){IDS.forEach(function(i){if(o[i]!=null)$(i).value=o[i]});$("kr").value=$("k").value||0.8}
+$("mod").innerHTML=MODELOS.filter(function(m){return m.ativo}).map(function(m){return '<option value="'+m.id+'">'+m.nome+'</option>'}).join("");
+function getModel(){var id=$("mod").value;for(var i=0;i<MODELOS.length;i++)if(MODELOS[i].id===id&&MODELOS[i].ativo)return MODELOS[i];return MODELOS[0]}
 $("chips").innerHTML=PRE.map(function(v){return '<button type="button" class="chip" data-v="'+v+'">'+nf(v,1)+'</button>'}).join("");
 $("chips").addEventListener("click",function(e){var v=e.target.getAttribute("data-v");if(v){$("e").value=v;run()}});
 
@@ -274,25 +296,59 @@ function layout(W,L,q,lay){
   for(var c=0;c<n;c++)pos.push([-W/2+ox+c*cw+cw/2,-L/2+r*ch+ch/2])}
  return {pos:pos,cols:cols,rows:rows,f:Math.max(10,Math.min(60,.5*Math.min(cw,ch)))};
 }
-/* mapa relativo (fonte pontual), escalado para a média = PPFD médio */
+function setup(s){
+ var lo=layout(s.w,s.l,s.q,s.lay),M=getModel(),cw=s.w/lo.cols,ch=s.l/lo.rows,o={lo:lo,M:M,sc:1,rot:false,fit:true};
+ if(M.tipo==="barras"){o.rot=s.w>s.l;var fx=o.rot?M.comp:M.larg,fy=o.rot?M.larg:M.comp;o.sc=Math.min(1,.94*cw/fx,.94*ch/fy);o.fit=o.sc>=.999}
+ return o;
+}
+function addBox(arr,x0,y0,x1,y1,z0,z1,col){
+ var lx=x1-x0,ly=y1-y0,ax=lx>=ly,len=ax?lx:ly,n=Math.max(1,Math.min(6,Math.ceil(len/22)));
+ for(var i=0;i<n;i++){
+  if(ax)arr.push({x0:x0+lx*i/n,x1:x0+lx*(i+1)/n,y0:y0,y1:y1,z0:z0,z1:z1,c:col});
+  else arr.push({x0:x0,x1:x1,y0:y0+ly*i/n,y1:y0+ly*(i+1)/n,z0:z0,z1:z1,c:col});
+ }
+}
+var C_GREEN=[93,122,107],C_ALU=[196,200,195],C_DARK=[34,38,41],C_PANEL=[200,204,199];
+function build(o,hl){
+ var boxes=[],src=[],M=o.M,q=o.lo.pos.length;
+ o.lo.pos.forEach(function(p){
+  var cx=p[0],cy=p[1];
+  if(M.tipo!=="barras"){var f=o.lo.f/2;addBox(boxes,cx-f,cy-f,cx+f,cy+f,hl,hl+Math.min(10,f*.6),C_PANEL);src.push([cx,cy]);return}
+  var sc=o.sc,hw=M.larg/2,hc=M.comp/2,n=M.barras,bw=4.5,cb=4,zt=hl+3.5;
+  function B(u0,u1,v0,v1,z0,z1,col){var a=u0*sc,b=u1*sc,c0=v0*sc,c1=v1*sc;
+   if(o.rot)addBox(boxes,cx+c0,cy+a,cx+c1,cy+b,z0,z1,col);else addBox(boxes,cx+a,cy+c0,cx+b,cy+c1,z0,z1,col)}
+  B(-hw,hw,-hc,-hc+cb,hl,hl+4,C_GREEN);B(-hw,hw,hc-cb,hc,hl,hl+4,C_GREEN);
+  var m=Math.max(1,Math.min(8,Math.ceil(M.comp*sc/12),Math.floor(300/(q*n))));
+  for(var i=0;i<n;i++){
+   var u=n>1?-hw+bw/2+(M.larg-bw)*i/(n-1):0;
+   B(u-bw/2,u+bw/2,-hc+cb,hc-cb,hl,zt,C_ALU);
+   for(var j=0;j<m;j++){var v=(-hc+cb)+(M.comp-2*cb)*(j+.5)/m;src.push(o.rot?[cx+v*sc,cy+u*sc]:[cx+u*sc,cy+v*sc])}
+  }
+  B(-6,6,-hc+8,-hc+20,zt,zt+6,C_DARK);
+ });
+ return {boxes:boxes,src:src};
+}
+/* mapa relativo (fontes pontuais ao longo das barras), escalado para a média = PPFD médio */
 function heat(s){
  var W=s.w,L=s.l,m=Math.max(W,L),nx=Math.max(6,Math.round(44*W/m)),ny=Math.max(6,Math.round(44*L/m));
- var lo=layout(W,L,s.q,s.lay),v=new Float32Array(nx*ny),sum=0,H=s.hl;
+ var o=setup(s),bd=build(o,s.hl),src=bd.src,v=new Float32Array(nx*ny),sum=0,H=s.hl,zt=0;
  for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){
   var x=-W/2+(i+.5)*W/nx,y=-L/2+(j+.5)*L/ny,e=0;
-  for(var k=0;k<lo.pos.length;k++){var dx=x-lo.pos[k][0],dy=y-lo.pos[k][1],d2=dx*dx+dy*dy+H*H;e+=H/(d2*Math.sqrt(d2))}
+  for(var k=0;k<src.length;k++){var dx=x-src[k][0],dy=y-src[k][1],d2=dx*dx+dy*dy+H*H;e+=H/(d2*Math.sqrt(d2))}
   v[j*nx+i]=e;sum+=e}
  var sc=s.ppfd/(sum/(nx*ny)),mx=0;
  for(var z=0;z<v.length;z++){v[z]*=sc;if(v[z]>mx)mx=v[z]}
- return {W:W,L:L,nx:nx,ny:ny,v:v,max:mx,pos:lo.pos,f:lo.f,th:Math.min(10,lo.f*.3),hl:H,cols:lo.cols,rows:lo.rows};
+ bd.boxes.forEach(function(b){if(b.z1>zt)zt=b.z1});
+ return {W:W,L:L,nx:nx,ny:ny,v:v,max:mx,boxes:bd.boxes,zt:zt,hl:H,count:s.q,o:o};
 }
+function rgb(c,k){return "rgb("+Math.min(255,Math.round(c[0]*k))+","+Math.min(255,Math.round(c[1]*k))+","+Math.min(255,Math.round(c[2]*k))+")"}
 
 function drawHeat(cv,top3){
  var w=cv.clientWidth;if(!w||!D)return;
  var dpr=window.devicePixelRatio||1,isTop=!top3,W=D.W,L=D.L;
  var yaw=isTop?0:view.yaw,el=isTop?Math.PI/2:view.el,sP=Math.sin(el),cP=Math.cos(el),sY=Math.sin(yaw),cY=Math.cos(yaw);
  function P(x,y,z){var xr=x*cY-y*sY,yr=x*sY+y*cY;return [xr,yr*sP-z*cP,yr]}
- var zt=D.hl+D.th,hw=W/2,hh=L/2,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+ var zt=D.zt,hw=W/2,hh=L/2,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
  [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].forEach(function(c){[0,isTop?0:zt].forEach(function(z){var p=P(c[0],c[1],z);minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1])})});
  var bw=maxx-minx,bh=maxy-miny,hgt=isTop?Math.round(Math.max(w*.4,Math.min(w*.95,w*bh/bw+34))):Math.round(w*.68),pad=14,lab=20;
  var sc=Math.min((w-2*pad)/bw,(hgt-2*pad-lab)/bh),ox=(w-bw*sc)/2-minx*sc,oy=(hgt-lab-bh*sc)/2-miny*sc;
@@ -306,16 +362,16 @@ function drawHeat(cv,top3){
  cells.forEach(function(c){var col=LUT[Math.max(0,Math.min(255,Math.round(D.v[c[1]*D.nx+c[0]]/mx*255)))];
   poly([P(c[2],c[3],0),P(c[2]+cw,c[3],0),P(c[2]+cw,c[3]+ch,0),P(c[2],c[3]+ch,0)],col,col,.7)});
  poly([P(-hw,-hh,0),P(hw,-hh,0),P(hw,hh,0),P(-hw,hh,0)],null,"rgba(120,220,210,.65)",1.5);
- var bx=D.pos.map(function(p){return [p[0],p[1],P(p[0],p[1],D.hl)[2]]}).sort(function(a,b){return a[2]-b[2]}),f=D.f/2,z0=D.hl,z1=zt;
- bx.forEach(function(b){var x=b[0],y=b[1];
-  var cs=[[-f,-f],[f,-f],[f,f],[-f,f]],faces=[];
-  for(var k=0;k<4;k++){var a=cs[k],c=cs[(k+1)%4];faces.push({d:P(x+(a[0]+c[0])/2,y+(a[1]+c[1])/2,z0)[2],pts:[P(x+a[0],y+a[1],z0),P(x+c[0],y+c[1],z0),P(x+c[0],y+c[1],z1),P(x+a[0],y+a[1],z1)],col:k%2?"#6b706b":"#858a85"})}
-  faces.sort(function(a,b){return a.d-b.d});
-  if(!isTop)faces.forEach(function(fc){poly(fc.pts,fc.col,"#1c211d",1)});
-  poly(cs.map(function(c){return P(x+c[0],y+c[1],z1)}),"#d3d6d1","#1c211d",1);
-  if(f>8){var s=S2(P(x,y,z1));g.fillStyle="#a6d47c";g.beginPath();g.arc(s[0],s[1],Math.max(2,f*sc*.18),0,7);g.fill()}});
+ var bl=D.boxes.map(function(b){return {b:b,d:isTop?b.z1:P((b.x0+b.x1)/2,(b.y0+b.y1)/2,0)[2]+b.z0*.001}});
+ bl.sort(function(a,b){return a.d-b.d});
+ bl.forEach(function(it){var b=it.b;
+  if(!isTop)[[0,-1,b.x0,b.y0,b.x1,b.y0],[1,0,b.x1,b.y0,b.x1,b.y1],[0,1,b.x1,b.y1,b.x0,b.y1],[-1,0,b.x0,b.y1,b.x0,b.y0]].forEach(function(fc){
+   var nxr=fc[0]*cY-fc[1]*sY,nyr=fc[0]*sY+fc[1]*cY;if(nyr<=.01)return;
+   var sh=Math.max(.35,Math.min(1,.55+.28*nyr+.12*nxr));
+   poly([P(fc[2],fc[3],b.z0),P(fc[4],fc[5],b.z0),P(fc[4],fc[5],b.z1),P(fc[2],fc[3],b.z1)],rgb(b.c,sh),"#1c211d",.6)});
+  poly([P(b.x0,b.y0,b.z1),P(b.x1,b.y0,b.z1),P(b.x1,b.y1,b.z1),P(b.x0,b.y1,b.z1)],rgb(b.c,1.05),"#1c211d",.6)});
  g.font="11px Arial";g.fillStyle="#aab5ac";g.textAlign="center";
- g.fillText(nf(W,0)+" × "+nf(L,0)+" cm · "+D.pos.length+" luminária(s) a "+nf(D.hl,0)+" cm do plano",w/2,hgt-6);
+ g.fillText(nf(W,0)+" × "+nf(L,0)+" cm · "+D.count+" luminária(s) a "+nf(D.hl,0)+" cm do plano",w/2,hgt-6);
 }
 function paint(){if(!D)return;drawHeat($("cv3"),!top);drawHeat($("cvTop"),false)}
 
@@ -335,7 +391,7 @@ function run(){
  fill({area:nf(area,2)+"<i>m²</i>",pot:nf(P,0)+"<i>W</i>",ppfd:nf(ppfd,0)+"<i>µmol/m²/s</i>",dli:nf(dli,1)+"<i>mol/m²/dia</i>",
   ppe:nf(e,2)+"<i>µmol/J</i>",phot:nf(ppe,0)+"<i>µmol/s</i>",kwh:nf(km,1)+"<i>kWh</i>",cost:"R$ "+nf(cost,2),cfg:q+" × "+nf(p,0)+" W"});
  $("feed").innerHTML="Dados do simulador: <b>"+q+" × "+nf(p,0)+" W</b> · <b>"+nf(e,2)+" µmol/J</b> · <b>"+nf(area,2)+" m²</b>";
- D=heat(S);$("lgMax").textContent=$("lgMax2").textContent=nf(D.max,0)+" µmol/m²/s (modelo)";
+ D=heat(S);$("modNote").textContent=D.o.M.tipo==="barras"?(D.o.fit?"Barras de LED orientadas ao lado maior do ambiente. Dimensões aproximadas.":"Desenho reduzido para caber na área por luminária."):"";$("lgMax").textContent=$("lgMax2").textContent=nf(D.max,0)+" µmol/m²/s (modelo)";
  var hasD=d!=null&&d>0,mx=Math.max(ppfd,hasD?d:0,1)*1.1;
  var b=bar("PPFD estimado",nf(ppfd,0),ppfd/mx*100,"",' µmol/m²/s');
  if(hasD)b+=bar("PPFD desejado",nf(d,0),d/mx*100,"alt",' µmol/m²/s');
@@ -350,6 +406,7 @@ function run(){
  R.push("DLI estimado de <b>"+nf(dli,1)+" mol/m²/dia</b>. A necessidade de luz varia com espécie, fase, CO₂ e temperatura.");
  if(q===1&&area>2)R.push("Uma única luminária cobrindo <b>"+nf(area,1)+" m²</b> tende a gerar pontos mais claros e mais escuros. Avalie a distribuição no arquivo fotométrico do fabricante.");
  else R.push("Com "+q+" luminária(s), confira espaçamento e altura de instalação no manual do fabricante.");
+ if(D.o.M.tipo==="barras"&&!D.o.fit)R.push("O modelo <b>"+D.o.M.nome+"</b> é maior que a área por luminária. O desenho foi reduzido para caber e, na prática, as luminárias podem se sobrepor ou exceder o ambiente.");
  R.push("Altura de montagem de <b>"+nf(hl,0)+" cm</b>: alturas maiores suavizam manchas de luz, mas espalham luz para fora da área. O fator óptico procura representar essas perdas.");
  if(h<60)R.push("Altura do ambiente de <b>"+nf(h,0)+" cm</b> é pequena. Verifique distância mínima das plantas e ventilação.");
  if(k<0.6)R.push("Fator óptico baixo ("+nf(k,2)+"). Paredes refletivas e geometria adequada podem melhorar o aproveitamento.");
@@ -377,6 +434,7 @@ window.addEventListener("resize",paint);
 
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(function(){t.classList.remove("on")},2200)}
 IDS.forEach(function(i){$(i).addEventListener("input",run);$(i).addEventListener("change",run)});
+$("mod").addEventListener("change",function(){var m=getModel();if(m.potencia!=null){$("p").value=m.potencia;run()}});
 $("kr").addEventListener("input",function(){$("k").value=this.value;run()});
 $("bClear").onclick=function(){NUM.forEach(function(i){$(i).value=""});$("kr").value=0.8;run();$("w").focus()};
 $("bReset").onclick=function(){set(DEF);run()};
@@ -392,6 +450,7 @@ $("bShare").onclick=function(){
 };
 var init={},sp=new URLSearchParams(location.search);
 IDS.forEach(function(i){if(sp.has(i))init[i]=sp.get(i)});
+if(init.mod&&!MODELOS.some(function(m){return m.ativo&&m.id===init.mod}))delete init.mod;
 if(init.lay&&["grade","comp","larg"].indexOf(init.lay)<0)delete init.lay;
 set(Object.assign({},DEF,init));
 $("ano").textContent=new Date().getFullYear();
