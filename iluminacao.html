@@ -152,10 +152,10 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
 
       <section class="card">
         <h2><span>Simulador do ambiente</span><span class="tag">Modelo simplificado</span></h2>
-        <div class="vbar"><div class="chips" style="margin:0"><button class="chip on" id="v3" type="button">3D</button><button class="chip" id="vT" type="button">Vista superior</button></div><span class="note" style="margin:0" id="vHint">Arraste para girar</span></div>
+        <div class="vbar"><div class="chips" style="margin:0"><button class="chip on" id="v3" type="button">3D</button><button class="chip" id="vT" type="button">Vista superior</button><button class="chip on" id="vC" type="button" aria-pressed="true">Cobertura</button></div><span class="note" style="margin:0" id="vHint">Arraste para girar</span></div>
         <canvas id="cv3" aria-label="Simulação 3D das luminárias e do mapa de distribuição luminosa"></canvas>
         <div class="legend"><span>0</span><i></i><span id="lgMax">—</span></div>
-        <p class="note">Mapa e formato ilustrativos: calculado com fontes pontuais distribuídas ao longo das barras, sem arquivo fotométrico, sem reflexão de paredes e escalado para coincidir com o PPFD médio estimado. A distribuição real depende da óptica da luminária e exige dados fotométricos ou medição com sensor.</p>
+        <p class="note">A linha tracejada mostra a cobertura informada para o modelo, quando houver. Mapa e formato ilustrativos: calculado com fontes pontuais distribuídas ao longo das barras, sem arquivo fotométrico, sem reflexão de paredes e escalado para coincidir com o PPFD médio estimado. A distribuição real depende da óptica da luminária e exige dados fotométricos ou medição com sensor.</p>
       </section>
     </div>
   </section>
@@ -242,26 +242,34 @@ code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radi
 var $=function(i){return document.getElementById(i)};
 /* =====================================================================
    MODELOS DE LUMINÁRIA (formato 3D)
-   - Para ATIVAR um modelo: troque  ativo:false  por  ativo:true
-   - Para ADICIONAR outro: copie uma linha e ajuste os campos
-       barras  = número de barras de LED
-       larg    = largura total da luminária em cm (lado das barras lado a lado)
-       comp    = comprimento das barras em cm
-       potencia= watts do modelo (null = não altera o campo de potência)
-   ATENÇÃO: larg/comp abaixo são APROXIMAÇÕES visuais. Ajuste com a ficha
-   técnica do fabricante. Afetam só o desenho e o mapa ilustrativo.
+   - ATIVAR um modelo:  ativo:false  ->  ativo:true
+   - EXCLUIR um modelo: apague a linha dele.
+   - ADICIONAR: copie uma linha e ajuste os campos.
+   Campos: id (referência interna, só para você saber qual é)
+     tipo    "barras" ou "painel"
+     barras  número de barras de LED
+     larg    largura total da luminária em cm (barras lado a lado)  *aproximado*
+     comp    comprimento das barras em cm                           *aproximado*
+     potencia watts (preenche o campo de potência ao escolher; null = não altera)
+     cobre    [largura, comprimento] em cm informados pelo fabricante (floração)
+     cobreVeg [largura, comprimento] em cm para vegetação (opcional)
+   larg/comp só afetam o desenho; confira com a ficha técnica.
+   Os rótulos mostrados ao visitante não levam nome de marca/modelo.
    ===================================================================== */
 var MODELOS=[
  {id:"painel",nome:"Genérica (painel)",ativo:true,tipo:"painel"},
- {id:"fc3000",nome:"Mars Hydro FC-3000 (4 barras)",ativo:true,tipo:"barras",barras:4,larg:64,comp:64,potencia:null},
- {id:"fc6500",nome:"Mars Hydro FC-6500 (6 barras)",ativo:true,tipo:"barras",barras:6,larg:110,comp:110,potencia:null},
- {id:"fc1500",nome:"Mars Hydro FC-1500 (3 barras)",ativo:false,tipo:"barras",barras:3,larg:46,comp:46,potencia:null},
- {id:"fc4800",nome:"Mars Hydro FC-4800 (6 barras)",ativo:false,tipo:"barras",barras:6,larg:90,comp:90,potencia:null},
- {id:"barras3",nome:"Modelo 5 (3 barras longas)",ativo:false,tipo:"barras",barras:3,larg:30,comp:120,potencia:null}
+ /* FC-1500 */ {id:"fc1500",nome:"Barras 150 W · cobre 70×70 cm",ativo:true,tipo:"barras",barras:3,larg:46,comp:46,potencia:150,cobre:[70,70]},
+ /* FC-3000 */ {id:"fc3000",nome:"Barras 300 W · cobre 100×100 cm",ativo:true,tipo:"barras",barras:4,larg:64,comp:64,potencia:300,cobre:[100,100]},
+ /* FC-4000 */ {id:"fc4000",nome:"Barras 320 W · cobre 120×60 cm",ativo:true,tipo:"barras",barras:3,larg:35,comp:120,potencia:320,cobre:[120,60]},
+ /* FC-4800 */ {id:"fc4800",nome:"Barras 480 W · cobre 120×120 cm",ativo:true,tipo:"barras",barras:6,larg:90,comp:90,potencia:480,cobre:[120,120]},
+ /* FC-6500 */ {id:"fc6500",nome:"Barras 730 W · cobre 150×150 cm",ativo:true,tipo:"barras",barras:6,larg:110,comp:110,potencia:730,cobre:[150,150]},
+ /* TS-1000 (formato ainda sem foto: usa painel genérico) */ {id:"ts1000",nome:"Painel 150 W · flor. 70×70 · veg. 80×80 cm",ativo:false,tipo:"painel",potencia:150,cobre:[70,70],cobreVeg:[80,80]},
+ /* TSL-2000 quadrada */ {id:"tsl2000q",nome:"Painel 300 W · flor. 100×100 · veg. 120×120 cm",ativo:false,tipo:"painel",potencia:300,cobre:[100,100],cobreVeg:[120,120]},
+ /* TSL-2000 retangular (watts não informados) */ {id:"tsl2000r",nome:"Painel retangular · flor. 60×120 · veg. 100×150 cm",ativo:false,tipo:"painel",potencia:null,cobre:[120,60],cobreVeg:[150,100]}
 ];
-var DEF={w:100,l:100,h:200,hl:50,p:150,q:1,e:2.5,hr:12,t:1,k:0.8,d:600,lay:"grade",mod:"fc3000"};
+var DEF={w:100,l:100,h:200,hl:50,p:300,q:1,e:2.5,hr:12,t:1,k:0.8,d:600,lay:"grade",mod:"fc3000"};
 var NUM=["w","l","h","hl","p","q","e","hr","t","k","d"],IDS=NUM.concat(["lay","mod"]),PRE=[2.0,2.3,2.5,2.7,2.9];
-var S=null,D=null,top=false,view={yaw:.62,el:.74};
+var S=null,D=null,top=false,showCov=true,view={yaw:.62,el:.74};
 function val(id){var v=parseFloat(String($(id).value).replace(",","."));return isNaN(v)?null:v}
 function nf(v,d){return v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d})}
 function set(o){IDS.forEach(function(i){if(o[i]!=null)$(i).value=o[i]});$("kr").value=$("k").value||0.8}
@@ -298,7 +306,7 @@ function layout(W,L,q,lay){
 }
 function setup(s){
  var lo=layout(s.w,s.l,s.q,s.lay),M=getModel(),cw=s.w/lo.cols,ch=s.l/lo.rows,o={lo:lo,M:M,sc:1,rot:false,fit:true};
- if(M.tipo==="barras"){o.rot=s.w>s.l;var fx=o.rot?M.comp:M.larg,fy=o.rot?M.larg:M.comp;o.sc=Math.min(1,.94*cw/fx,.94*ch/fy);o.fit=o.sc>=.999}
+ if(M.tipo==="barras"){o.rot=s.w>s.l;var fx=o.rot?M.comp:M.larg,fy=o.rot?M.larg:M.comp;o.sc=Math.min(1,.94*cw/fx,.94*ch/fy);o.fit=Math.min(cw/fx,ch/fy)>=1}
  return o;
 }
 function addBox(arr,x0,y0,x1,y1,z0,z1,col){
@@ -339,7 +347,8 @@ function heat(s){
  var sc=s.ppfd/(sum/(nx*ny)),mx=0;
  for(var z=0;z<v.length;z++){v[z]*=sc;if(v[z]>mx)mx=v[z]}
  bd.boxes.forEach(function(b){if(b.z1>zt)zt=b.z1});
- return {W:W,L:L,nx:nx,ny:ny,v:v,max:mx,boxes:bd.boxes,zt:zt,hl:H,count:s.q,o:o};
+ var cov=null;if(o.M.cobre){var ca=Math.max(o.M.cobre[0],o.M.cobre[1]),cb2=Math.min(o.M.cobre[0],o.M.cobre[1]);cov=o.rot?{x:ca,y:cb2}:{x:cb2,y:ca};if(o.M.cobre[0]===o.M.cobre[1])cov={x:ca,y:ca}}
+ return {W:W,L:L,nx:nx,ny:ny,v:v,max:mx,boxes:bd.boxes,zt:zt,hl:H,count:s.q,o:o,cov:cov};
 }
 function rgb(c,k){return "rgb("+Math.min(255,Math.round(c[0]*k))+","+Math.min(255,Math.round(c[1]*k))+","+Math.min(255,Math.round(c[2]*k))+")"}
 
@@ -362,6 +371,9 @@ function drawHeat(cv,top3){
  cells.forEach(function(c){var col=LUT[Math.max(0,Math.min(255,Math.round(D.v[c[1]*D.nx+c[0]]/mx*255)))];
   poly([P(c[2],c[3],0),P(c[2]+cw,c[3],0),P(c[2]+cw,c[3]+ch,0),P(c[2],c[3]+ch,0)],col,col,.7)});
  poly([P(-hw,-hh,0),P(hw,-hh,0),P(hw,hh,0),P(-hw,hh,0)],null,"rgba(120,220,210,.65)",1.5);
+ if(showCov&&D.cov){g.setLineDash([5,4]);D.o.lo.pos.forEach(function(p){
+  var x0=Math.max(-hw,p[0]-D.cov.x/2),x1=Math.min(hw,p[0]+D.cov.x/2),y0=Math.max(-hh,p[1]-D.cov.y/2),y1=Math.min(hh,p[1]+D.cov.y/2);
+  poly([P(x0,y0,0),P(x1,y0,0),P(x1,y1,0),P(x0,y1,0)],null,"rgba(255,255,255,.85)",1.3)});g.setLineDash([])}
  var bl=D.boxes.map(function(b){return {b:b,d:isTop?b.z1:P((b.x0+b.x1)/2,(b.y0+b.y1)/2,0)[2]+b.z0*.001}});
  bl.sort(function(a,b){return a.d-b.d});
  bl.forEach(function(it){var b=it.b;
@@ -391,7 +403,10 @@ function run(){
  fill({area:nf(area,2)+"<i>m²</i>",pot:nf(P,0)+"<i>W</i>",ppfd:nf(ppfd,0)+"<i>µmol/m²/s</i>",dli:nf(dli,1)+"<i>mol/m²/dia</i>",
   ppe:nf(e,2)+"<i>µmol/J</i>",phot:nf(ppe,0)+"<i>µmol/s</i>",kwh:nf(km,1)+"<i>kWh</i>",cost:"R$ "+nf(cost,2),cfg:q+" × "+nf(p,0)+" W"});
  $("feed").innerHTML="Dados do simulador: <b>"+q+" × "+nf(p,0)+" W</b> · <b>"+nf(e,2)+" µmol/J</b> · <b>"+nf(area,2)+" m²</b>";
- D=heat(S);$("modNote").textContent=D.o.M.tipo==="barras"?(D.o.fit?"Barras de LED orientadas ao lado maior do ambiente. Dimensões aproximadas.":"Desenho reduzido para caber na área por luminária."):"";$("lgMax").textContent=$("lgMax2").textContent=nf(D.max,0)+" µmol/m²/s (modelo)";
+ D=heat(S);(function(){var M=D.o.M,t="";
+  if(M.tipo==="barras")t=D.o.fit?"Barras de LED orientadas ao lado maior do ambiente. Dimensões aproximadas.":"Desenho reduzido para caber na área por luminária.";
+  if(M.cobre)t+=" Cobertura informada: "+M.cobre[0]+"×"+M.cobre[1]+" cm"+(M.cobreVeg?" (floração) · "+M.cobreVeg[0]+"×"+M.cobreVeg[1]+" cm (vegetação)":"")+".";
+  $("modNote").textContent=t})();
  var hasD=d!=null&&d>0,mx=Math.max(ppfd,hasD?d:0,1)*1.1;
  var b=bar("PPFD estimado",nf(ppfd,0),ppfd/mx*100,"",' µmol/m²/s');
  if(hasD)b+=bar("PPFD desejado",nf(d,0),d/mx*100,"alt",' µmol/m²/s');
@@ -406,6 +421,11 @@ function run(){
  R.push("DLI estimado de <b>"+nf(dli,1)+" mol/m²/dia</b>. A necessidade de luz varia com espécie, fase, CO₂ e temperatura.");
  if(q===1&&area>2)R.push("Uma única luminária cobrindo <b>"+nf(area,1)+" m²</b> tende a gerar pontos mais claros e mais escuros. Avalie a distribuição no arquivo fotométrico do fabricante.");
  else R.push("Com "+q+" luminária(s), confira espaçamento e altura de instalação no manual do fabricante.");
+ if(D.o.M.cobre){var M2=D.o.M,ap=area/q,cs=[M2.cobre[0]*M2.cobre[1]/1e4];if(M2.cobreVeg)cs.push(M2.cobreVeg[0]*M2.cobreVeg[1]/1e4);
+  var cmn=Math.min.apply(null,cs),cmx=Math.max.apply(null,cs),rg=cmn===cmx?nf(cmn,2)+" m²":nf(cmn,2)+" a "+nf(cmx,2)+" m²";
+  if(ap>cmx*1.1)R.push("Cada luminária atende <b>"+nf(ap,2)+" m²</b> aqui, acima da cobertura informada para o modelo ("+rg+"). Considere mais luminárias.");
+  else if(ap<cmn*.9)R.push("Cada luminária atende <b>"+nf(ap,2)+" m²</b> aqui, abaixo da cobertura informada ("+rg+"): luz mais concentrada. Avalie altura e dimerização.");
+  else R.push("Área por luminária de <b>"+nf(ap,2)+" m²</b>, dentro da cobertura informada para o modelo ("+rg+").")}
  if(D.o.M.tipo==="barras"&&!D.o.fit)R.push("O modelo <b>"+D.o.M.nome+"</b> é maior que a área por luminária. O desenho foi reduzido para caber e, na prática, as luminárias podem se sobrepor ou exceder o ambiente.");
  R.push("Altura de montagem de <b>"+nf(hl,0)+" cm</b>: alturas maiores suavizam manchas de luz, mas espalham luz para fora da área. O fator óptico procura representar essas perdas.");
  if(h<60)R.push("Altura do ambiente de <b>"+nf(h,0)+" cm</b> é pequena. Verifique distância mínima das plantas e ventilação.");
@@ -424,6 +444,7 @@ $("goSim").onclick=function(){showTab(0);window.scrollTo({top:0,behavior:"smooth
 
 /* vista 3D / superior e rotação */
 function setView(t){top=t;$("v3").classList.toggle("on",!t);$("vT").classList.toggle("on",t);$("vHint").textContent=t?"Vista de cima":"Arraste para girar";$("cv3").style.cursor=t?"default":"grab";paint()}
+$("vC").onclick=function(){showCov=!showCov;this.classList.toggle("on",showCov);this.setAttribute("aria-pressed",showCov);paint()};
 $("v3").onclick=function(){setView(false)};$("vT").onclick=function(){setView(true)};
 var cv=$("cv3"),dx0=null,y0=0;
 cv.addEventListener("pointerdown",function(e){if(top)return;dx0=e.clientX;y0=view.yaw;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
