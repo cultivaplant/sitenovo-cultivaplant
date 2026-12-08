@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101a15" />
+<title>Cultivaplant Light Simulator | Simulador e Calculadora de Iluminação</title>
+<meta name="description" content="Simulador de iluminação LED para cultivo indoor em 3D com mapa de distribuição, calculadora de PPFD e DLI, consumo e custo mensal." />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<style>
+:root{--bg:#101a15;--soft:#17251d;--green:#a6d47c;--gd:#729b51;--white:#f5f5ef;--muted:#aab5ac;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+a{color:inherit;text-decoration:none}
+.container{width:min(1100px,92%);margin:auto}
+header{position:sticky;top:0;z-index:12;background:rgba(16,26,21,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:12px;font-size:22px;font-weight:800;letter-spacing:-1px}
+.brand img{height:38px;width:auto;display:block}
+.back{font-size:13px;color:var(--muted)}.back:hover{color:var(--green)}
+.eyebrow{color:var(--green);font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(28px,5.6vw,50px);line-height:1.08;letter-spacing:-2px;margin:14px 0;text-transform:uppercase}
+h1 span{color:var(--green)}
+.lead{color:var(--muted);max-width:640px;margin:0 0 24px}
+.intro{padding:40px 0 8px}
+.tabs{position:sticky;top:calc(68px + env(safe-area-inset-top,0px));z-index:11;display:flex;gap:6px;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{flex:1;min-width:max-content;background:var(--soft);border:1px solid var(--line);color:var(--muted);padding:11px 16px;border-radius:4px;font:700 13px Arial;cursor:pointer;letter-spacing:.5px;text-transform:uppercase}
+.tab b{color:var(--green);margin-right:8px}
+.tab[aria-selected=true]{background:var(--green);color:#142016;border-color:var(--green)}.tab[aria-selected=true] b{color:#142016}
+.panel[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:16px;align-items:start}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:22px;margin-bottom:16px}
+.card h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:10px;letter-spacing:1px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px;text-transform:uppercase;font-weight:400;white-space:nowrap}
+.f{margin:0 0 14px}
+.f label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.inp{display:flex;align-items:center;background:#0b130f;border:1px solid var(--line);border-radius:4px}
+.inp:focus-within{border-color:var(--green)}.inp.bad{border-color:#ff9d7a}
+.inp input,.inp select{flex:1;min-width:0;background:none;border:0;color:var(--white);font:700 17px Arial;padding:10px 12px;outline:0}
+.inp select option{background:#17251d}
+.inp span{padding:0 12px;color:var(--muted);font-size:13px;white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.calc{display:flex;gap:18px;font-size:13px;color:var(--muted);margin:-2px 0 4px}.calc b{color:var(--green)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:none;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:5px 12px;font:12px Arial;cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--green);color:var(--green)}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.warn{border-left:3px solid var(--green);padding:8px 12px;background:rgba(166,212,124,.07);font-size:12.5px;color:var(--muted);margin:2px 0 14px}
+details.tip{display:inline}
+.i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--gd);color:var(--green);font-size:10px;cursor:pointer;margin-left:6px;vertical-align:1px}
+input[type=range]{width:100%;accent-color:#a6d47c;margin:8px 0 0}
+.err{color:#ff9d7a;font-size:13px;min-height:20px;margin:0 0 8px}
+.btn{display:inline-block;padding:10px 16px;background:var(--green);color:#142016;font:700 12px Arial;border:0;border-radius:3px;cursor:pointer;letter-spacing:.5px;transition:.2s;text-transform:uppercase}
+.btn:hover{background:#c1e89d;transform:translateY(-1px)}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--gd)}.btn.ghost:hover{background:rgba(166,212,124,.1)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:#0b130f;border:1px solid var(--line);border-radius:6px;padding:14px 12px}
+.kpi small{display:block;color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.kpi b{display:block;font-size:clamp(20px,4.2vw,28px);letter-spacing:-1px;color:var(--green);line-height:1.25;margin-top:4px;animation:pop .35s}
+.kpi b.txt{font-size:clamp(16px,3.2vw,20px);letter-spacing:0}
+.kpi i{font-style:normal;font-size:12px;color:var(--muted);margin-left:3px;letter-spacing:0;font-weight:400}
+.kpi.est small::after{content:" · estimativa";color:var(--gd)}
+@keyframes pop{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:none}}
+canvas{width:100%;display:block;border-radius:4px;background:#0b130f;touch-action:pan-y}
+#cv3{cursor:grab}
+.vbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.legend{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:11px;color:var(--muted)}
+.legend i{flex:1;height:10px;border-radius:99px;background:linear-gradient(90deg,#440154,#3b528b,#21908d,#5dc863,#fde725)}
+.feed{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#0b130f;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--muted)}
+.feed b{color:var(--green)}
+.bars{display:grid;gap:12px}
+.bar{font-size:12px;color:var(--muted)}
+.bar .t{display:flex;justify-content:space-between;margin-bottom:4px}.bar .t b{color:var(--white)}
+.track{height:12px;background:#0b130f;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:var(--green);border-radius:99px;transition:width .4s}.fill.alt{background:#5d8a7a}.fill.dk{background:var(--gd)}
+.recs{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.recs li{font-size:13.5px;color:var(--muted);padding-left:22px;position:relative}
+.recs li::before{content:"✳";position:absolute;left:0;color:var(--green)}.recs b{color:var(--white)}
+.cta{text-align:center;padding:34px 22px}
+.cta h2{justify-content:center;font-size:clamp(14px,3vw,18px);letter-spacing:1px;color:var(--white)}
+.cta p{color:var(--muted);margin:0 0 18px}
+.meth{padding:24px 0 70px}
+.meth h2{font-size:clamp(22px,4vw,32px);letter-spacing:-1px;margin:12px 0}
+.meth p{color:var(--muted);font-size:14px}
+code{background:#0b130f;border:1px solid var(--line);padding:2px 6px;border-radius:3px;color:var(--green);font-size:13px}
+.ftr{border-top:1px solid var(--line);padding:26px 0 calc(26px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted)}.ftr a{color:var(--green)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--green);color:#142016;font:700 13px Arial;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:30}.toast.on{opacity:1}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.brand{font-size:19px}.brand img{height:32px}.kpis{grid-template-columns:repeat(2,1fr)}.card{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#000}header,.tabs,.noprint,.cta,.ftr,.toast,.panel:not(#p3){display:none!important}.card,.kpi{background:#fff;border-color:#bbb}.kpi b,.eyebrow,.card h2,h1 span,.calc b{color:#2d5a1a}.kpi small,.note,.lead,.recs li,.meth p,.bar{color:#333}.grid{grid-template-columns:1fr}canvas{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="Cultivaplant - início"><img src="/logo.png" alt="" /><span>Cultivaplant</span></a>
+    <a class="back" href="/#ferramentas">← Ferramentas</a>
+  </div>
+</header>
+
+<main class="container">
+  <section class="intro">
+    <div class="eyebrow">Ferramenta gratuita · cálculo no seu navegador</div>
+    <h1>Cultivaplant <span>Light Simulator</span></h1>
+    <p class="lead">Dimensione sua iluminação e descubra o potencial do seu ambiente de cultivo: simule, calcule PPFD e DLI e analise os resultados em um só lugar.</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Módulos">
+    <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true" type="button"><b>1</b>Simulador</button>
+    <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1" type="button"><b>2</b>PPFD e DLI</button>
+    <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1" type="button"><b>3</b>Resultados</button>
+  </div>
+  <p class="err" id="err" role="alert"></p>
+
+  <!-- MÓDULO 1 -->
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1">
+    <div class="grid">
+      <form class="card" id="form" onsubmit="return false" novalidate>
+        <h2>Ambiente</h2>
+        <div class="three">
+          <div class="f"><label for="w">Largura</label><div class="inp"><input id="w" type="number" inputmode="decimal" min="0" step="1" /><span>cm</span></div></div>
+          <div class="f"><label for="l">Comprimento</label><div class="inp"><input id="l" type="number" inputmode="decimal" min="0" step="1" /><span>cm</span></div></div>
+          <div class="f"><label for="h">Altura</label><div class="inp"><input id="h" type="number" inputmode="decimal" min="0" step="1" /><span>cm</span></div></div>
+        </div>
+        <div class="calc"><span>Área <b id="cArea">—</b> m²</span><span>Volume <b id="cVol">—</b> m³</span></div>
+
+        <h2 style="margin-top:22px">Luminárias</h2>
+        <div class="two">
+          <div class="f"><label for="p">Potência por luminária</label><div class="inp"><input id="p" type="number" inputmode="decimal" min="0" step="1" /><span>W</span></div></div>
+          <div class="f"><label for="q">Quantidade</label><div class="inp"><input id="q" type="number" inputmode="numeric" min="1" step="1" /><span>un.</span></div></div>
+        </div>
+        <div class="two">
+          <div class="f"><label for="hl">Altura da luminária<details class="tip"><summary class="i" aria-label="Sobre a altura">?</summary><p class="note">Distância da luminária até o plano de cultivo (dossel). Afeta o mapa de distribuição, não o PPFD médio.</p></details></label>
+            <div class="inp"><input id="hl" type="number" inputmode="decimal" min="0" step="1" /><span>cm</span></div></div>
+          <div class="f"><label for="lay">Posicionamento</label><div class="inp"><select id="lay"><option value="grade">Grade automática</option><option value="comp">Fileira no comprimento</option><option value="larg">Fileira na largura</option></select></div></div>
+        </div>
+        <div class="f"><label for="e">Eficiência fotossintética (PPE)<details class="tip"><summary class="i" aria-label="O que é µmol/J">?</summary><p class="note">µmol/J: micromols de fótons fotossintéticos emitidos por joule de energia elétrica.</p></details></label>
+          <div class="inp"><input id="e" type="number" inputmode="decimal" min="0" step="0.01" /><span>µmol/J</span></div>
+          <div class="chips" id="chips"></div></div>
+        <div class="warn">Use a eficiência <b>fotossintética real</b> (PPE) informada pelo fabricante, e não a eficiência elétrica comum da fonte.</div>
+        <div class="row noprint">
+          <button class="btn ghost" id="bClear" type="button">Limpar campos</button>
+          <button class="btn ghost" id="bReset" type="button">Restaurar valores</button>
+        </div>
+      </form>
+
+      <section class="card">
+        <h2><span>Simulador do ambiente</span><span class="tag">Modelo simplificado</span></h2>
+        <div class="vbar"><div class="chips" style="margin:0"><button class="chip on" id="v3" type="button">3D</button><button class="chip" id="vT" type="button">Vista superior</button></div><span class="note" style="margin:0" id="vHint">Arraste para girar</span></div>
+        <canvas id="cv3" aria-label="Simulação 3D das luminárias e do mapa de distribuição luminosa"></canvas>
+        <div class="legend"><span>0</span><i></i><span id="lgMax">—</span></div>
+        <p class="note">Mapa ilustrativo: calculado com fonte pontual, sem arquivo fotométrico, sem reflexão de paredes e escalado para coincidir com o PPFD médio estimado. A distribuição real depende da óptica da luminária e exige dados fotométricos ou medição com sensor.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- MÓDULO 2 -->
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <div class="feed"><span id="feed">—</span><button class="btn ghost" type="button" id="goSim">Editar no simulador</button></div>
+    <div class="grid">
+      <section class="card">
+        <h2>Iluminação e energia</h2>
+        <div class="two">
+          <div class="f"><label for="hr">Horas de luz por dia</label><div class="inp"><input id="hr" type="number" inputmode="decimal" min="0" max="24" step="0.5" /><span>h</span></div></div>
+          <div class="f"><label for="t">Tarifa de energia</label><div class="inp"><input id="t" type="number" inputmode="decimal" min="0" step="0.01" /><span>R$/kWh</span></div></div>
+        </div>
+        <div class="f"><label for="k">Fator de aproveitamento óptico<details class="tip"><summary class="i" aria-label="O que é o fator">?</summary><p class="note">Fração da luz emitida que chega à área de cultivo, considerando perdas, reflexão e geometria. Padrão 0,80.</p></details></label>
+          <div class="inp"><input id="k" type="number" inputmode="decimal" min="0" max="1" step="0.01" /><span>0 a 1</span></div>
+          <input id="kr" type="range" min="0.3" max="1" step="0.01" aria-label="Ajustar fator óptico" /></div>
+        <div class="f"><label for="d">PPFD desejado (opcional)<details class="tip"><summary class="i" aria-label="O que é PPFD">?</summary><p class="note">PPFD: densidade de fótons fotossintéticos que chega às plantas, em µmol/m²/s.</p></details></label>
+          <div class="inp"><input id="d" type="number" inputmode="decimal" min="0" step="10" /><span>µmol/m²/s</span></div></div>
+      </section>
+      <div>
+        <section class="card">
+          <h2><span>PPFD e DLI</span><span class="tag">Estimativas simplificadas</span></h2>
+          <div class="kpis" style="grid-template-columns:1fr 1fr">
+            <div class="kpi est"><small>PPFD médio</small><b data-k="ppfd">—</b></div>
+            <div class="kpi est"><small>DLI</small><b data-k="dli">—</b></div>
+          </div>
+          <p class="note">DLI = PPFD × horas × 0,0036. São médias sobre toda a área, não medições.</p>
+        </section>
+        <section class="card"><h2><span>Comparativos</span><span class="tag">Ilustrativo</span></h2><div class="bars" id="bars"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULO 3 -->
+  <section class="panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+    <section class="card" aria-live="polite">
+      <h2><span>Painel integrado</span><span class="tag">PPFD e DLI são estimativas</span></h2>
+      <div class="kpis">
+        <div class="kpi"><small>Área total</small><b data-k="area">—</b></div>
+        <div class="kpi"><small>Potência instalada</small><b data-k="pot">—</b></div>
+        <div class="kpi est"><small>PPFD médio</small><b data-k="ppfd">—</b></div>
+        <div class="kpi est"><small>DLI</small><b data-k="dli">—</b></div>
+        <div class="kpi"><small>Eficiência (PPE)</small><b data-k="ppe">—</b></div>
+        <div class="kpi"><small>Fótons emitidos</small><b data-k="phot">—</b></div>
+        <div class="kpi"><small>Consumo mensal</small><b data-k="kwh">—</b></div>
+        <div class="kpi"><small>Custo mensal</small><b data-k="cost">—</b></div>
+        <div class="kpi"><small>Configuração</small><b class="txt" data-k="cfg">—</b></div>
+      </div>
+      <p class="note">PPFD e DLI são estimativas simplificadas, não medições. Valores reais dependem de dados fotométricos da luminária, altura, óptica, reflexão das paredes e uniformidade.</p>
+      <div class="row noprint" style="margin-top:14px">
+        <button class="btn" id="bShare" type="button">Compartilhar resultado</button>
+        <button class="btn ghost" id="bPrint" type="button">Imprimir resultado</button>
+      </div>
+    </section>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <section class="card"><h2><span>Distribuição luminosa</span><span class="tag">Ilustrativo</span></h2><canvas id="cvTop" aria-label="Vista superior do mapa de distribuição luminosa"></canvas><div class="legend"><span>0</span><i></i><span id="lgMax2">—</span></div><p class="note">Modelo geométrico simplificado, não é medição nem garante uniformidade.</p></section>
+      <section class="card"><h2>Orientações técnicas</h2><ul class="recs" id="recs"></ul></section>
+    </div>
+  </section>
+
+  <section class="card cta">
+    <h2>Precisa de uma iluminação para seu cultivo?</h2>
+    <p>Conheça as soluções de iluminação LED da Cultivaplant.</p>
+    <a class="btn" href="/#categorias">Ver iluminação LED</a>
+  </section>
+
+  <section class="meth" id="metodologia">
+    <div class="eyebrow">Metodologia</div>
+    <h2>Como calculamos</h2>
+    <p><code>Área (m²) = largura × comprimento ÷ 10.000</code> · <code>Volume (m³) = área × altura ÷ 100</code></p>
+    <p><code>Potência total (W) = potência × quantidade</code> · <code>PPE total (µmol/s) = potência total × eficiência</code></p>
+    <p><code>PPFD médio = PPE total × fator óptico ÷ área</code> · <code>DLI = PPFD × horas × 0,0036</code></p>
+    <p><code>Consumo diário (kWh) = potência total ÷ 1000 × horas</code> · <code>Mensal = diário × 30</code> · <code>Custo = mensal × tarifa</code></p>
+    <p><b>Mapa de distribuição:</b> cada luminária é tratada como fonte pontual a uma altura h, com intensidade relativa <code>h ÷ (d² + h²)^1,5</code> sobre o plano de cultivo. A soma é escalada para que a média do mapa seja igual ao PPFD médio calculado. Não usa arquivo fotométrico, reflexão de paredes nem a óptica real da luminária, portanto é apenas ilustrativo. Esta ferramenta não recomenda uma potência universal: as necessidades variam com espécie, fase, CO₂, temperatura e manejo.</p>
+  </section>
+</main>
+
+<footer class="ftr"><div class="container">© <span id="ano">2026</span> Cultivaplant · <a href="/">cultivaplant.com.br</a> · Cálculos feitos no seu navegador, sem cadastro.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var DEF={w:100,l:100,h:200,hl:50,p:150,q:1,e:2.5,hr:12,t:1,k:0.8,d:600,lay:"grade"};
+var NUM=["w","l","h","hl","p","q","e","hr","t","k","d"],IDS=NUM.concat(["lay"]),PRE=[2.0,2.3,2.5,2.7,2.9];
+var S=null,D=null,top=false,view={yaw:.62,el:.74};
+function val(id){var v=parseFloat(String($(id).value).replace(",","."));return isNaN(v)?null:v}
+function nf(v,d){return v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function set(o){IDS.forEach(function(i){if(o[i]!=null)$(i).value=o[i]});$("kr").value=$("k").value||0.8}
+$("chips").innerHTML=PRE.map(function(v){return '<button type="button" class="chip" data-v="'+v+'">'+nf(v,1)+'</button>'}).join("");
+$("chips").addEventListener("click",function(e){var v=e.target.getAttribute("data-v");if(v){$("e").value=v;run()}});
+
+/* viridis */
+var STOPS=[[68,1,84],[59,82,139],[33,144,141],[93,200,99],[253,231,37]],LUT=[];
+for(var n=0;n<256;n++){var u=n/255*4,a=Math.min(3,Math.floor(u)),f=u-a,c=STOPS[a],d=STOPS[a+1];LUT.push("rgb("+Math.round(c[0]+(d[0]-c[0])*f)+","+Math.round(c[1]+(d[1]-c[1])*f)+","+Math.round(c[2]+(d[2]-c[2])*f)+")")}
+
+function check(){
+ var m=[],bad={};
+ function g(id,nm,min,max){var v=val(id);
+  if(v===null){if(id!=="d"){m.push("Preencha "+nm+".");bad[id]=1}return}
+  if(v<0||(min!=null&&v<min)||(max!=null&&v>max)){m.push(nm+" inválido"+(max!=null?" (máx. "+max+")":"")+".");bad[id]=1}}
+ g("w","a largura",1,5000);g("l","o comprimento",1,5000);g("h","a altura",1,2000);
+ var h=val("h");g("hl","a altura da luminária",5,h&&h>5?h:2000);
+ g("p","a potência",1,20000);g("q","a quantidade",1,200);g("e","a eficiência",0.01,5);
+ g("hr","as horas",0,24);g("t","a tarifa",0,100);g("k","o fator óptico",0.01,1);g("d","o PPFD desejado",0,5000);
+ var q=val("q");if(q!==null&&q%1!==0){m.push("Quantidade deve ser um número inteiro.");bad.q=1}
+ NUM.forEach(function(i){$(i).parentNode.classList.toggle("bad",!!bad[i])});
+ return m;
+}
+
+/* posições das luminárias (cm, centro = 0,0) */
+function layout(W,L,q,lay){
+ var cols=lay==="comp"?1:lay==="larg"?q:Math.max(1,Math.min(q,Math.round(Math.sqrt(q*W/L))));
+ var rows=Math.ceil(q/cols),cw=W/cols,ch=L/rows,pos=[];
+ for(var r=0;r<rows;r++){var n=Math.min(cols,q-r*cols),ox=(cols-n)*cw/2;
+  for(var c=0;c<n;c++)pos.push([-W/2+ox+c*cw+cw/2,-L/2+r*ch+ch/2])}
+ return {pos:pos,cols:cols,rows:rows,f:Math.max(10,Math.min(60,.5*Math.min(cw,ch)))};
+}
+/* mapa relativo (fonte pontual), escalado para a média = PPFD médio */
+function heat(s){
+ var W=s.w,L=s.l,m=Math.max(W,L),nx=Math.max(6,Math.round(44*W/m)),ny=Math.max(6,Math.round(44*L/m));
+ var lo=layout(W,L,s.q,s.lay),v=new Float32Array(nx*ny),sum=0,H=s.hl;
+ for(var j=0;j<ny;j++)for(var i=0;i<nx;i++){
+  var x=-W/2+(i+.5)*W/nx,y=-L/2+(j+.5)*L/ny,e=0;
+  for(var k=0;k<lo.pos.length;k++){var dx=x-lo.pos[k][0],dy=y-lo.pos[k][1],d2=dx*dx+dy*dy+H*H;e+=H/(d2*Math.sqrt(d2))}
+  v[j*nx+i]=e;sum+=e}
+ var sc=s.ppfd/(sum/(nx*ny)),mx=0;
+ for(var z=0;z<v.length;z++){v[z]*=sc;if(v[z]>mx)mx=v[z]}
+ return {W:W,L:L,nx:nx,ny:ny,v:v,max:mx,pos:lo.pos,f:lo.f,th:Math.min(10,lo.f*.3),hl:H,cols:lo.cols,rows:lo.rows};
+}
+
+function drawHeat(cv,top3){
+ var w=cv.clientWidth;if(!w||!D)return;
+ var dpr=window.devicePixelRatio||1,isTop=!top3,W=D.W,L=D.L;
+ var yaw=isTop?0:view.yaw,el=isTop?Math.PI/2:view.el,sP=Math.sin(el),cP=Math.cos(el),sY=Math.sin(yaw),cY=Math.cos(yaw);
+ function P(x,y,z){var xr=x*cY-y*sY,yr=x*sY+y*cY;return [xr,yr*sP-z*cP,yr]}
+ var zt=D.hl+D.th,hw=W/2,hh=L/2,minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+ [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].forEach(function(c){[0,isTop?0:zt].forEach(function(z){var p=P(c[0],c[1],z);minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1])})});
+ var bw=maxx-minx,bh=maxy-miny,hgt=isTop?Math.round(Math.max(w*.4,Math.min(w*.95,w*bh/bw+34))):Math.round(w*.68),pad=14,lab=20;
+ var sc=Math.min((w-2*pad)/bw,(hgt-2*pad-lab)/bh),ox=(w-bw*sc)/2-minx*sc,oy=(hgt-lab-bh*sc)/2-miny*sc;
+ cv.width=Math.round(w*dpr);cv.height=hgt*dpr;cv.style.height=hgt+"px";
+ var g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle="#0b130f";g.fillRect(0,0,w,hgt);
+ function S2(p){return [p[0]*sc+ox,p[1]*sc+oy]}
+ function poly(pts,fill,stroke,lw){g.beginPath();pts.forEach(function(p,i){var s=S2(p);i?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1])});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.lineWidth=lw||1;g.strokeStyle=stroke;g.stroke()}}
+ var cells=[],cw=W/D.nx,ch=L/D.ny,mx=D.max||1;
+ for(var j=0;j<D.ny;j++)for(var i=0;i<D.nx;i++){var x0=-hw+i*cw,y0=-hh+j*ch;cells.push([i,j,x0,y0,P(x0+cw/2,y0+ch/2,0)[2]])}
+ cells.sort(function(a,b){return a[4]-b[4]});
+ cells.forEach(function(c){var col=LUT[Math.max(0,Math.min(255,Math.round(D.v[c[1]*D.nx+c[0]]/mx*255)))];
+  poly([P(c[2],c[3],0),P(c[2]+cw,c[3],0),P(c[2]+cw,c[3]+ch,0),P(c[2],c[3]+ch,0)],col,col,.7)});
+ poly([P(-hw,-hh,0),P(hw,-hh,0),P(hw,hh,0),P(-hw,hh,0)],null,"rgba(120,220,210,.65)",1.5);
+ var bx=D.pos.map(function(p){return [p[0],p[1],P(p[0],p[1],D.hl)[2]]}).sort(function(a,b){return a[2]-b[2]}),f=D.f/2,z0=D.hl,z1=zt;
+ bx.forEach(function(b){var x=b[0],y=b[1];
+  var cs=[[-f,-f],[f,-f],[f,f],[-f,f]],faces=[];
+  for(var k=0;k<4;k++){var a=cs[k],c=cs[(k+1)%4];faces.push({d:P(x+(a[0]+c[0])/2,y+(a[1]+c[1])/2,z0)[2],pts:[P(x+a[0],y+a[1],z0),P(x+c[0],y+c[1],z0),P(x+c[0],y+c[1],z1),P(x+a[0],y+a[1],z1)],col:k%2?"#6b706b":"#858a85"})}
+  faces.sort(function(a,b){return a.d-b.d});
+  if(!isTop)faces.forEach(function(fc){poly(fc.pts,fc.col,"#1c211d",1)});
+  poly(cs.map(function(c){return P(x+c[0],y+c[1],z1)}),"#d3d6d1","#1c211d",1);
+  if(f>8){var s=S2(P(x,y,z1));g.fillStyle="#a6d47c";g.beginPath();g.arc(s[0],s[1],Math.max(2,f*sc*.18),0,7);g.fill()}});
+ g.font="11px Arial";g.fillStyle="#aab5ac";g.textAlign="center";
+ g.fillText(nf(W,0)+" × "+nf(L,0)+" cm · "+D.pos.length+" luminária(s) a "+nf(D.hl,0)+" cm do plano",w/2,hgt-6);
+}
+function paint(){if(!D)return;drawHeat($("cv3"),!top);drawHeat($("cvTop"),false)}
+
+function bar(lbl,v,max,cls,unit){return '<div class="bar"><div class="t"><span>'+lbl+'</span><b>'+v+(unit||"")+'</b></div><div class="track"><div class="fill '+cls+'" style="width:'+Math.max(1,Math.min(100,max))+'%"></div></div></div>'}
+function fill(m){Object.keys(m).forEach(function(k){document.querySelectorAll('[data-k="'+k+'"]').forEach(function(el){el.innerHTML=m[k]})})}
+
+function run(){
+ var errs=check();$("err").textContent=errs[0]||"";
+ $("chips").querySelectorAll(".chip").forEach(function(c){c.classList.toggle("on",parseFloat(c.getAttribute("data-v"))===val("e"))});
+ var w=val("w"),l=val("l"),h=val("h"),area=(w>0&&l>0)?w*l/10000:null;
+ $("cArea").textContent=area?nf(area,2):"—";$("cVol").textContent=(area&&h>0)?nf(area*h/100,2):"—";
+ if(errs.length){S=null;D=null;fill({area:"—",pot:"—",ppfd:"—",dli:"—",ppe:"—",phot:"—",kwh:"—",cost:"—",cfg:"—"});$("bars").innerHTML="";$("recs").innerHTML="";$("feed").textContent="Corrija os campos do simulador.";
+  ["cv3","cvTop"].forEach(function(i){var c=$(i);c.getContext("2d").clearRect(0,0,c.width,c.height)});return}
+ var p=val("p"),q=val("q"),e=val("e"),hr=val("hr"),t=val("t"),k=val("k"),d=val("d"),hl=val("hl");
+ var P=p*q,ppe=P*e,ppfd=ppe*k/area,dli=ppfd*hr*0.0036,kd=P/1000*hr,km=kd*30,cost=km*t,wm2=P/area;
+ S={w:w,l:l,q:q,hl:hl,lay:$("lay").value,ppfd:ppfd,area:area,P:P,dli:dli,km:km,cost:cost};
+ fill({area:nf(area,2)+"<i>m²</i>",pot:nf(P,0)+"<i>W</i>",ppfd:nf(ppfd,0)+"<i>µmol/m²/s</i>",dli:nf(dli,1)+"<i>mol/m²/dia</i>",
+  ppe:nf(e,2)+"<i>µmol/J</i>",phot:nf(ppe,0)+"<i>µmol/s</i>",kwh:nf(km,1)+"<i>kWh</i>",cost:"R$ "+nf(cost,2),cfg:q+" × "+nf(p,0)+" W"});
+ $("feed").innerHTML="Dados do simulador: <b>"+q+" × "+nf(p,0)+" W</b> · <b>"+nf(e,2)+" µmol/J</b> · <b>"+nf(area,2)+" m²</b>";
+ D=heat(S);$("lgMax").textContent=$("lgMax2").textContent=nf(D.max,0)+" µmol/m²/s (modelo)";
+ var hasD=d!=null&&d>0,mx=Math.max(ppfd,hasD?d:0,1)*1.1;
+ var b=bar("PPFD estimado",nf(ppfd,0),ppfd/mx*100,"",' µmol/m²/s');
+ if(hasD)b+=bar("PPFD desejado",nf(d,0),d/mx*100,"alt",' µmol/m²/s');
+ b+=bar("Densidade de potência",nf(wm2,0),wm2/1000*100,"dk",' W/m²')+'<p class="note" style="margin:0">Régua de 0 a 1000 W/m², sem valor-meta. '+nf(P,0)+' W em '+nf(area,2)+' m².</p>';
+ $("bars").innerHTML=b;
+ var R=["Potência instalada: <b>"+nf(wm2,0)+" W/m²</b>. É a densidade elétrica, não a luz que chega às plantas."];
+ if(hasD){var df=(ppfd-d)/d*100;
+  if(Math.abs(df)<=10)R.push("O PPFD estimado está <b>próximo da meta</b> ("+nf(Math.abs(df),0)+"% de diferença).");
+  else if(df<0)R.push("O PPFD estimado está <b>"+nf(-df,0)+"% abaixo</b> da meta de "+nf(d,0)+" µmol/m²/s. Avalie mais luminárias, maior potência ou menor área.");
+  else R.push("O PPFD estimado está <b>"+nf(df,0)+"% acima</b> da meta de "+nf(d,0)+" µmol/m²/s. Avalie dimerização ou maior distância das plantas.");
+ }else R.push("Informe um PPFD desejado para comparar com a estimativa.");
+ R.push("DLI estimado de <b>"+nf(dli,1)+" mol/m²/dia</b>. A necessidade de luz varia com espécie, fase, CO₂ e temperatura.");
+ if(q===1&&area>2)R.push("Uma única luminária cobrindo <b>"+nf(area,1)+" m²</b> tende a gerar pontos mais claros e mais escuros. Avalie a distribuição no arquivo fotométrico do fabricante.");
+ else R.push("Com "+q+" luminária(s), confira espaçamento e altura de instalação no manual do fabricante.");
+ R.push("Altura de montagem de <b>"+nf(hl,0)+" cm</b>: alturas maiores suavizam manchas de luz, mas espalham luz para fora da área. O fator óptico procura representar essas perdas.");
+ if(h<60)R.push("Altura do ambiente de <b>"+nf(h,0)+" cm</b> é pequena. Verifique distância mínima das plantas e ventilação.");
+ if(k<0.6)R.push("Fator óptico baixo ("+nf(k,2)+"). Paredes refletivas e geometria adequada podem melhorar o aproveitamento.");
+ R.push("Resultados são estimativas simplificadas. Para valores reais, meça com sensor PAR (quantum) no dossel.");
+ $("recs").innerHTML=R.map(function(x){return "<li>"+x+"</li>"}).join("");
+ $("kr").value=Math.max(.3,Math.min(1,k));
+ paint();
+}
+
+/* abas */
+var TABS=["t1","t2","t3"];
+function showTab(n,focus){TABS.forEach(function(id,i){var on=i===n,t=$(id),p=$("p"+(i+1));t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;p.hidden=!on;if(on&&focus)t.focus()});requestAnimationFrame(paint)}
+TABS.forEach(function(id,i){$(id).onclick=function(){showTab(i)};$(id).onkeydown=function(e){var n=e.key==="ArrowRight"?(i+1)%3:e.key==="ArrowLeft"?(i+2)%3:-1;if(n>=0){e.preventDefault();showTab(n,true)}}});
+$("goSim").onclick=function(){showTab(0);window.scrollTo({top:0,behavior:"smooth"})};
+
+/* vista 3D / superior e rotação */
+function setView(t){top=t;$("v3").classList.toggle("on",!t);$("vT").classList.toggle("on",t);$("vHint").textContent=t?"Vista de cima":"Arraste para girar";$("cv3").style.cursor=t?"default":"grab";paint()}
+$("v3").onclick=function(){setView(false)};$("vT").onclick=function(){setView(true)};
+var cv=$("cv3"),dx0=null,y0=0;
+cv.addEventListener("pointerdown",function(e){if(top)return;dx0=e.clientX;y0=view.yaw;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"});
+cv.addEventListener("pointermove",function(e){if(dx0===null)return;view.yaw=y0+(e.clientX-dx0)*.01;paint()});
+cv.addEventListener("pointerup",function(){dx0=null;if(!top)cv.style.cursor="grab"});
+cv.addEventListener("dblclick",function(){view.yaw=.62;paint()});
+window.addEventListener("resize",paint);
+
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(function(){t.classList.remove("on")},2200)}
+IDS.forEach(function(i){$(i).addEventListener("input",run);$(i).addEventListener("change",run)});
+$("kr").addEventListener("input",function(){$("k").value=this.value;run()});
+$("bClear").onclick=function(){NUM.forEach(function(i){$(i).value=""});$("kr").value=0.8;run();$("w").focus()};
+$("bReset").onclick=function(){set(DEF);run()};
+$("bPrint").onclick=function(){showTab(2);setTimeout(function(){window.print()},120)};
+$("bShare").onclick=function(){
+ if(check().length||!S){toast("Corrija os campos antes de compartilhar");return}
+ var q=IDS.map(function(i){return i+"="+encodeURIComponent($(i).value)}).join("&");
+ var url=location.origin+location.pathname+"?"+q;
+ var txt="Cultivaplant Light Simulator: "+nf(S.area,2)+" m², "+nf(S.P,0)+" W, PPFD ~"+nf(S.ppfd,0)+" µmol/m²/s (estimativa).";
+ if(navigator.share){navigator.share({title:"Cultivaplant Light Simulator",text:txt,url:url}).catch(function(){})}
+ else if(navigator.clipboard){navigator.clipboard.writeText(txt+" "+url).then(function(){toast("Link copiado")},function(){toast("Não foi possível copiar")})}
+ else prompt("Copie o link:",url);
+};
+var init={},sp=new URLSearchParams(location.search);
+IDS.forEach(function(i){if(sp.has(i))init[i]=sp.get(i)});
+if(init.lay&&["grade","comp","larg"].indexOf(init.lay)<0)delete init.lay;
+set(Object.assign({},DEF,init));
+$("ano").textContent=new Date().getFullYear();
+run();
+})();
+</script>
+</body>
+</html>
