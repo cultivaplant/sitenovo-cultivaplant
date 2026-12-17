@@ -458,6 +458,14 @@ foto-6.jpg
       .gal .gd i { width: 7px; height: 7px; border-radius: 50%; background: rgba(16, 26, 21, 0.35); }
       .gal .gd i.on { background: var(--green-dark); width: 18px; border-radius: 4px; }
     </style>
+      <script>
+      var GEXT = [".jpeg", ".png", ".webp", ".JPG", ".jpg"];
+      function galErr(i) {
+        var b = i.getAttribute("src").replace(/\.[a-z]+$/i, ""), k = +(i.getAttribute("data-t") || 0);
+        if (k < GEXT.length) { i.setAttribute("data-t", k + 1); i.src = b + GEXT[k]; return; }
+        var g = i.closest("[data-gal]"); i.remove(); if (g && g._rb) g._rb();
+      }
+    </script>
   </head>
   <body>
     <div class="promo">Atendimento rápido pelo WhatsApp · <a href="https://wa.me/5519995744862?text=Ol%C3%A1%21%20Tenho%20interesse%20em%3A%20seus%20produtos" target="_blank" rel="noopener">Fale com a gente</a></div>
@@ -573,12 +581,12 @@ foto-6.jpg
           <article class="product">
             <div class="photo gal" data-gal>
               <div class="gt" tabindex="0" aria-label="Fotos do exaustor: deslize para ver mais">
-                <img src="/exaustor1.jpg" alt="Exaustor inline branco com cintas de aço" loading="lazy" />
-                <img src="/exaustor2.jpg" alt="Hélice turbinada do exaustor" loading="lazy" />
-                <img src="/exaustor3.jpg" alt="Corpo do exaustor desmontável" loading="lazy" />
-                <img src="/exaustor4.jpg" alt="Exaustor de 3 polegadas: 120 m³/h, 35 W" loading="lazy" />
-                <img src="/exaustor5.jpg" alt="Exaustor de 5 polegadas: 310 m³/h, 40 W" loading="lazy" />
-                <img src="/exaustor6.jpg" alt="Exaustor de 6 polegadas: 540 m³/h, 75 W" loading="lazy" />
+                <img src="/exaustor1.jpg" alt="Exaustor inline branco com cintas de aço" onerror="galErr(this)" />
+                <img src="/exaustor2.jpg" alt="Hélice turbinada do exaustor" loading="lazy" onerror="galErr(this)" />
+                <img src="/exaustor3.jpg" alt="Corpo do exaustor desmontável" loading="lazy" onerror="galErr(this)" />
+                <img src="/exaustor4.jpg" alt="Exaustor de 3 polegadas: 120 m³/h, 35 W" loading="lazy" onerror="galErr(this)" />
+                <img src="/exaustor5.jpg" alt="Exaustor de 5 polegadas: 310 m³/h, 40 W" loading="lazy" onerror="galErr(this)" />
+                <img src="/exaustor6.jpg" alt="Exaustor de 6 polegadas: 540 m³/h, 75 W" loading="lazy" onerror="galErr(this)" />
               </div>
               <button class="gp" type="button" aria-label="Foto anterior">‹</button>
               <button class="gn" type="button" aria-label="Próxima foto">›</button>
@@ -813,13 +821,14 @@ foto-6.jpg
     </script>
     <script>
       document.querySelectorAll("[data-gal]").forEach(function (g) {
-        var t = g.querySelector(".gt"), n = t.children.length, d = g.querySelector(".gd");
-        for (var i = 0; i < n; i++) d.appendChild(document.createElement("i"));
+        var t = g.querySelector(".gt"), d = g.querySelector(".gd");
         function cur() { return Math.round(t.scrollLeft / t.clientWidth); }
         function upd() { var c = cur(); [].forEach.call(d.children, function (s, k) { s.className = k === c ? "on" : ""; }); }
-        t.addEventListener("scroll", function () { requestAnimationFrame(upd); }); upd();
-        g.querySelector(".gp").onclick = function () { t.scrollTo({ left: ((cur() - 1 + n) % n) * t.clientWidth, behavior: "smooth" }); };
-        g.querySelector(".gn").onclick = function () { t.scrollTo({ left: ((cur() + 1) % n) * t.clientWidth, behavior: "smooth" }); };
+        g._rb = function () { d.innerHTML = ""; for (var i = 0; i < t.children.length; i++) d.appendChild(document.createElement("i")); upd(); };
+        t.addEventListener("scroll", function () { requestAnimationFrame(upd); }); g._rb();
+        function go(s) { var n = t.children.length; if (n) t.scrollTo({ left: ((cur() + s + n) % n) * t.clientWidth, behavior: "smooth" }); }
+        g.querySelector(".gp").onclick = function () { go(-1); };
+        g.querySelector(".gn").onclick = function () { go(1); };
       });
     </script>
   </body>
