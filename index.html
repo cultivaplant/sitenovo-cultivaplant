@@ -445,6 +445,18 @@ foto-6.jpg
       .tool h3 { font-size: 19px; margin: 8px 0; }
       .tool p { color: var(--muted); font-size: 13px; margin: 0 0 20px; flex: 1; }
       .tool .button { text-align: center; }
+
+      /* Galeria de fotos do produto (deslizar com o dedo) */
+      .gal .gt { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .gal .gt::-webkit-scrollbar { display: none; }
+      .gal .gt img { position: static; flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; background: #fff; scroll-snap-align: center; transition: none; }
+      .product:hover .gal .gt img { transform: none; }
+      .gal .gp, .gal .gn { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(16, 26, 21, 0.72); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; z-index: 2; }
+      .gal .gp { left: 8px; } .gal .gn { right: 8px; }
+      .gal .gp:hover, .gal .gn:hover { background: var(--green); color: #142016; }
+      .gal .gd { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; z-index: 2; pointer-events: none; }
+      .gal .gd i { width: 7px; height: 7px; border-radius: 50%; background: rgba(16, 26, 21, 0.35); }
+      .gal .gd i.on { background: var(--green-dark); width: 18px; border-radius: 4px; }
     </style>
   </head>
   <body>
@@ -559,12 +571,24 @@ foto-6.jpg
             </div>
           </article>
           <article class="product">
-            <div class="photo"><span>◉</span><img src="/produto-3.jpg" alt="Kit Exaustor e Filtro" loading="lazy" onerror="this.remove()" /></div>
+            <div class="photo gal" data-gal>
+              <div class="gt" tabindex="0" aria-label="Fotos do exaustor: deslize para ver mais">
+                <img src="/exaustor1.jpg" alt="Exaustor inline branco com cintas de aço" loading="lazy" />
+                <img src="/exaustor2.jpg" alt="Hélice turbinada do exaustor" loading="lazy" />
+                <img src="/exaustor3.jpg" alt="Corpo do exaustor desmontável" loading="lazy" />
+                <img src="/exaustor4.jpg" alt="Exaustor de 3 polegadas: 120 m³/h, 35 W" loading="lazy" />
+                <img src="/exaustor5.jpg" alt="Exaustor de 5 polegadas: 310 m³/h, 40 W" loading="lazy" />
+                <img src="/exaustor6.jpg" alt="Exaustor de 6 polegadas: 540 m³/h, 75 W" loading="lazy" />
+              </div>
+              <button class="gp" type="button" aria-label="Foto anterior">‹</button>
+              <button class="gn" type="button" aria-label="Próxima foto">›</button>
+              <div class="gd"></div>
+            </div>
             <div class="product-body">
               <small>Ventilação e Exaustão</small>
-              <h3>Kit Exaustor e Filtro</h3>
-              <p>Renovação do ar com baixo ruído e boa vazão.</p>
-              <a class="button" href="https://wa.me/5519995744862?text=Ol%C3%A1%21%20Tenho%20interesse%20em%3A%20Kit%20Exaustor%20e%20Filtro" target="_blank" rel="noopener">Pedir no WhatsApp</a>
+              <h3>Exaustor Inline 3, 5 e 6"</h3>
+              <p>Renovação do ar com baixo ruído. Vazão de 120 a 540 m³/h conforme o modelo.</p>
+              <a class="button" href="https://wa.me/5519995744862?text=Ol%C3%A1%21%20Tenho%20interesse%20em%3A%20Exaustor%20Inline" target="_blank" rel="noopener">Pedir no WhatsApp</a>
             </div>
           </article>
           <article class="product">
@@ -595,13 +619,27 @@ foto-6.jpg
               <p>Calcule o déficit de pressão de vapor do ar e da folha, com gráfico interativo e faixas para muda, vegetativo e floração.</p>
               <a class="button" href="/vpd.html">Acessar calculadora</a>
             </article>
-            <article class="tool"> 
+            <article class="tool">
               <div class="tool-icon">✳</div>
               <small>Gratuito</small>
               <h3>Cultivaplant Light Simulator</h3>
               <p>Simule suas luminárias LED em 3D e estime PPFD, DLI, consumo e custo mensal em uma só ferramenta.</p>
               <a class="button" href="/iluminacao.html">Acessar simulador</a>
-          </article>
+            </article>
+            <article class="tool">
+              <div class="tool-icon">▦</div>
+              <small>Gratuito</small>
+              <h3>Configurador 3D de Estufas</h3>
+              <p>Escolha o tamanho da estufa, abra a porta e visualize iluminação, exaustor, ventilador e vasos em 3D.</p>
+              <a class="button" href="/estufas.html">Abrir configurador</a>
+            </article>
+            <article class="tool">
+              <div class="tool-icon">◔</div>
+              <small>Gratuito</small>
+              <h3>Laboratório de Cultivo</h3>
+              <p>Ajuste luz, ar, água e nutrição, veja o fluxo de ar e o crescimento em time-lapse e descubra o que limita a colheita.</p>
+              <a class="button" href="/laboratorio.html">Abrir laboratório</a>
+            </article>
           </div>
         </div>
       </section>
@@ -772,6 +810,17 @@ foto-6.jpg
         var t = box.querySelector(".f-track");
         t.appendChild(grupo()); t.appendChild(grupo());
       })();
+    </script>
+    <script>
+      document.querySelectorAll("[data-gal]").forEach(function (g) {
+        var t = g.querySelector(".gt"), n = t.children.length, d = g.querySelector(".gd");
+        for (var i = 0; i < n; i++) d.appendChild(document.createElement("i"));
+        function cur() { return Math.round(t.scrollLeft / t.clientWidth); }
+        function upd() { var c = cur(); [].forEach.call(d.children, function (s, k) { s.className = k === c ? "on" : ""; }); }
+        t.addEventListener("scroll", function () { requestAnimationFrame(upd); }); upd();
+        g.querySelector(".gp").onclick = function () { t.scrollTo({ left: ((cur() - 1 + n) % n) * t.clientWidth, behavior: "smooth" }); };
+        g.querySelector(".gn").onclick = function () { t.scrollTo({ left: ((cur() + 1) % n) * t.clientWidth, behavior: "smooth" }); };
+      });
     </script>
   </body>
 </html>
